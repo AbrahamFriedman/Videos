@@ -1,0 +1,93 @@
+//
+//  VideoStore.swift
+//  Videos
+//
+//  Created by Abraham Friedman on 12/16/26.
+//
+
+import Foundation
+import SwiftData
+import SwiftUI
+
+@MainActor
+final class VideoStore {
+    @AppStorage("dropboxRevision") private var savedRevision = ""
+
+    func isNewFile(dropboxFileService: DropboxFileService, dropboxPath: String, in modelContext: ModelContext) async throws -> Bool {
+        let metadata = try await dropboxFileService.getFileMetadata(dropboxPath: dropboxPath)
+
+        // Skip download if the file version on Dropbox hasn't changed
+        guard metadata.rev != savedRevision else {
+            print("File is already up to date (rev: \(metadata.rev))")
+            return false
+        }
+        
+        return true
+    }
+    
+    func syncVideoData(dropboxFileService: DropboxFileService, dropboxPath: String, in modelContext: ModelContext)
+        async -> String
+    {
+        do {
+            let metadata = try await dropboxFileService.getFileMetadata(dropboxPath: dropboxPath)
+
+            // Skip download if the file version on Dropbox hasn't changed
+            guard metadata.rev != savedRevision else {
+                print("File is already up to date (rev: \(metadata.rev))")
+                return "File is already up to date."
+            }
+
+            // Download only when a newer revision is detected
+            let fileData = try await dropboxFileService.downloadFile(dropboxPath: dropboxPath)
+            let imported = try VideoImporter().parse(data: fileData)
+
+            guard !imported.isEmpty else {
+                print("The file contained no video records.")
+                return "The file contained no video records."
+            }
+
+            try VideoStore().replaceCollection(
+                with: imported,
+                in: modelContext
+            )
+
+            // Save videos to SwiftData, then record the new revision
+            savedRevision = metadata.rev
+
+            print("Updated \(imported.count) videos from Dropbox.")
+            return "Updated \(imported.count) videos from Dropbox."
+        } catch {
+            print("\(error.localizedDescription)")
+            return "\(error.localizedDescription)"
+        }
+    }
+
+    func replaceCollection(
+        with imported: [ImportedVideo],
+        in context: ModelContext
+    ) throws {
+//        let existing = try context.fetch(FetchDescriptor<PuzzleCompany>())
+//        existing.forEach(context.delete)
+//
+//        let grouped = Dictionary(grouping: imported, by: \.company)
+//        for (name, puzzles) in grouped {
+//            let company = PuzzleCompany(name: name)
+//            context.insert(company)
+//            for item in puzzles {
+//                context.insert(
+//                    MediaItem(
+//                        title: item.title,
+//                        pieceCount: item.pieceCount,
+//                        note: item.note,
+//                        completionDate: item.completionDate,
+//                        setPosition: item.setPosition,
+//                        setSize: item.setSize,
+//                        copyCount: item.copyCount,
+//                        company: company
+//                    )
+//                )
+//            }
+//        }
+//        try context.save()
+    }
+}

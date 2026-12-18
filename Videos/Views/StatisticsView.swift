@@ -1,0 +1,62 @@
+import SwiftUI
+import SwiftData
+
+struct StatisticsView: View {
+    @Query private var items: [MediaItem]
+    
+    // MARK: - Overall Totals
+    private var totalTitles: Int { items.count }
+    private var movieCount: Int { items.filter { $0.type == .movie }.count }
+    private var showCount: Int { items.filter { $0.type == .tvShow }.count }
+    private var totalSeasonCount: Int { items.reduce(0) { $0 + $1.seasons.count } }
+    private var totalKnownDiscs: Int { items.compactMap(\.totalDiscCount).reduce(0, +) }
+    
+    private var completeSeriesCount: Int {
+        items.filter { $0.type == .tvShow && $0.isCompleteSeries }.count
+    }
+    
+    // MARK: - Format Breakdown
+    private func count(for format: MediaFormat) -> Int {
+        items.filter { $0.displayFormats.contains(format) }.count
+    }
+    
+    var body: some View {
+        NavigationStack {
+            List {
+                Section("Overview") {
+                    LabeledContent("Total Movies & TV Shows", value: "\(totalTitles)")
+                    LabeledContent("Movies", value: "\(movieCount)")
+                    LabeledContent("TV Shows", value: "\(showCount)")
+                    LabeledContent("TV Seasons", value: "\(totalSeasonCount)")
+                    LabeledContent("Complete Series", value: "\(completeSeriesCount)")
+                }
+                
+                Section("Physical Media") {
+                    LabeledContent("Known Discs", value: "\(totalKnownDiscs)")
+                        .fontWeight(.semibold)
+                }
+                
+                Section("Titles by Format") {
+                    ForEach(MediaFormat.allCases) { format in
+                        LabeledContent(format.displayName, value: "\(count(for: format))")
+                    }
+                }
+            }
+            .navigationTitle("Statistics")
+            .overlay {
+                if items.isEmpty {
+                    ContentUnavailableView(
+                        "No Statistics Yet",
+                        systemImage: "chart.bar",
+                        description: Text("Add movies or TV shows to your collection to see stats.")
+                    )
+                }
+            }
+        }
+    }
+}
+
+#Preview {
+    StatisticsView()
+        .modelContainer(PreviewData.container)
+}
