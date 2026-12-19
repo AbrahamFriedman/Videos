@@ -15,6 +15,7 @@ struct MediaDetailView: View {
     var body: some View {
         Form {
             // MARK: - Basic Info
+            
             Section("Details") {
                 TextField("Title", text: $item.title)
                 
@@ -37,16 +38,22 @@ struct MediaDetailView: View {
                 if item.copies > 1 {
                     LabeledContent("Copies", value: item.copies, format: .number)
                 }
-            }
+                
+                HStack {
+                    if item.formats.isEmpty {
+                        LabeledContent("Formats:", value: "Unknown")
+                    } else {
+                        LabeledContent("Formats:") {
+                            FormatBadgeList(formats: item.formats, alignment: .trailing)
+                        }
+                    }
 
-            // MARK: - Formats
-            Section(item.type == .movie ? "Formats Owned" : "Complete Series Box Set (Optional)") {
-                ForEach(MediaFormat.allCases) { format in
-                    Toggle(format.displayName, isOn: formatBinding(for: format))
                 }
             }
 
+
             // MARK: - Seasons (TV Shows Only)
+            
             if item.type == .tvShow {
                 Section {
                     ForEach(item.sortedSeasons) { season in
@@ -71,9 +78,7 @@ struct MediaDetailView: View {
                                 
                                 Spacer()
                                 
-                                ForEach(season.formats.sorted()) { format in
-                                    BadgeView(text: format.displayName)
-                                }
+                                FormatBadgeList(formats: season.formats, alignment: .trailing)
                             }
                         }
                     }
@@ -126,13 +131,13 @@ struct MediaDetailView: View {
     }
 }
 
-#Preview("Video") {
-    MediaDetailView(item: PreviewData.video1)
+#Preview("Movie") {
+    MediaDetailView(item: PreviewData.movie3)
         .modelContainer(PreviewData.container)
 }
 
 #Preview("TV Show") {
-    MediaDetailView(item: PreviewData.show1)
+    MediaDetailView(item: PreviewData.tvShow1)
         .modelContainer(PreviewData.container)
 }
 

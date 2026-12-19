@@ -53,7 +53,7 @@ struct BadgeView: View {
         case .format(let format):
             switch format {
             case .dvd:
-                return .primary
+                return .white
             case .dvdr:
                 return .white
             case .bluRay:
@@ -83,7 +83,7 @@ struct BadgeView: View {
         case .format(let format):
             switch format {
             case .dvd:
-                return Color(.quaternarySystemFill)
+                return Color(.black)
             case .dvdr:
                 return Color(.gray)
             case .bluRay:
@@ -103,10 +103,10 @@ struct BadgeView: View {
 
 #Preview {
     BadgeView(text: "DVD", style: .format(.dvd))
-    BadgeView(text: "DVD", style: .format(.uhdBluRay))
     BadgeView(text: "DVD-R", style: .format(.dvdr))
     BadgeView(text: "Blu-Ray", style: .format(.bluRay))
     BadgeView(text: "Blu-Ray 3D", style: .format(.bluRay3D))
+    BadgeView(text: "UHD Blu-Ray", style: .format(.uhdBluRay))
     BadgeView(text: "COMPLETE", style: .accent)
     BadgeView(text: "Neutral", style: .neutral)
     BadgeView(text: "Custom", style: .custom(foreground: .red, background: .yellow))

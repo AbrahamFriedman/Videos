@@ -24,24 +24,10 @@ struct MainView: View {
     @Environment(DropboxFileService.self) private var dropboxFileService
 
     var body: some View {
-//        VideoLibraryImportPreviewScreen(
-//            downloadDocument: {
-//                try await dropboxFileService.downloadFile(dropboxPath: dropboxPath)
-//            }
-//        )
-//        .modelContainer(for: [MediaItem.self, Season.self, Episode.self])
-
         TabView {
-//            Tab("Import Preview", systemImage: "square.and.arrow.down") {
-//                VideoLibraryImportPreviewScreen(
-//                    downloadDocument: {
-//                        try await dropboxFileService.downloadFile(dropboxPath: dropboxPath)
-//                    }
-//                )
-//                .modelContainer(for: [MediaItem.self, Season.self, Episode.self])
-//            }
             Tab("Collection", systemImage: "film.stack") {
                 LibraryListView()
+//                VideoLibraryCollectionView()
             }
 
             Tab("Statistics", systemImage: "chart.bar") {

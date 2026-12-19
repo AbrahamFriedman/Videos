@@ -1,5 +1,5 @@
-import SwiftUI
 import SwiftData
+import SwiftUI
 
 /// A review-first import workflow for the Video - DVD.docx file stored in Dropbox.
 ///
@@ -57,11 +57,13 @@ struct VideoLibraryImportPreviewScreen: View {
             case .shows:
                 matchesFilter = item.type == .tvShow
             case .needsReview:
-                matchesFilter = !item.notes.isEmpty || !item.missingSeasonNumbers.isEmpty
+                matchesFilter =
+                    !item.notes.isEmpty || !item.missingSeasonNumbers.isEmpty
                     || item.seasons.contains(where: { !$0.notes.isEmpty })
             }
 
-            let matchesSearch = searchText.isEmpty
+            let matchesSearch =
+                searchText.isEmpty
                 || item.title.localizedCaseInsensitiveContains(searchText)
                 || item.notes.joined(separator: " ").localizedCaseInsensitiveContains(searchText)
                 || item.seasons.contains(where: {
@@ -135,14 +137,22 @@ struct VideoLibraryImportPreviewScreen: View {
                 titleVisibility: .visible
             ) {
                 Button("Import into Library", role: .destructive) {
-                    importParsedLibrary()
-                    onDismiss()
+                    do {
+                        try VideoStore().deleteCollection(in: modelContext)
+                        importParsedLibrary()
+                        onDismiss()
+                    } catch {
+                        print("Unable to delete and import library, error: \(error).localizedDescription")
+                    }
                 }
+
                 Button("Cancel", role: .cancel) {
                     onDismiss()
                 }
             } message: {
-                Text("This saves the previewed movies and TV shows to your library. Review warnings and unparsed entries before continuing.")
+                Text(
+                    "This saves the previewed movies and TV shows to your library. Review warnings and unparsed entries before continuing."
+                )
             }
             .alert("Import Problem", isPresented: $isShowingError) {
                 Button("OK", role: .cancel) {}
@@ -164,9 +174,11 @@ struct VideoLibraryImportPreviewScreen: View {
                 systemImage: isDownloading ? "icloud.and.arrow.down" : "doc.text.magnifyingglass"
             )
         } description: {
-            Text(isDownloading
-                 ? "Retrieving Video and DVDs.docx from Dropbox…"
-                 : "Download the Dropbox document to preview the movies and TV shows before importing.")
+            Text(
+                isDownloading
+                    ? "Retrieving Video and DVDs.docx from Dropbox…"
+                    : "Download the Dropbox document to preview the movies and TV shows before importing."
+            )
         } actions: {
             if isDownloading {
                 ProgressView()
@@ -254,9 +266,11 @@ struct VideoLibraryImportPreviewScreen: View {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(missing.showTitle)
                                 .font(.subheadline.weight(.medium))
-                            Text("Season\(missing.seasonNumbers.count == 1 ? "" : "s"): \(missing.seasonNumbers.map(String.init).joined(separator: ", "))")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                            Text(
+                                "Season\(missing.seasonNumbers.count == 1 ? "" : "s"): \(missing.seasonNumbers.map(String.init).joined(separator: ", "))"
+                            )
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                             if let note = missing.note {
                                 Text(note).font(.caption).foregroundStyle(.secondary)
                             }
@@ -321,7 +335,9 @@ struct VideoLibraryImportPreviewScreen: View {
             selectedFilter = .all
 
             if parsed.items.isEmpty {
-                showError("The document was downloaded, but no library records were recognized. Check that it contains the expected MISSING and DVD sections.")
+                showError(
+                    "The document was downloaded, but no library records were recognized. Check that it contains the expected MISSING and DVD sections."
+                )
             }
         } catch {
             showError("Could not download or read Video - DVD.docx from Dropbox: \(error.localizedDescription)")

@@ -11,26 +11,27 @@ import SwiftData
 enum PreviewData {
     // MARK - Movies
     
-    static let video1 = MediaItem(title: "Peppermint", type: .movie, discCount: 1, copies: 2)
-    static let video2 = MediaItem(title: "Two Night Stand", type: .movie, discCount: 1)
-    static let video3 = MediaItem(title: "Minions", type: MediaType.movie, formats: [.dvd, .bluRay], discCount: 2)
+    static let movie1 = MediaItem(title: "Peppermint", type: .movie, discCount: 1, copies: 2)
+    static let movie2 = MediaItem(title: "Two Night Stand", type: .movie, discCount: 1)
+    static let movie3 = MediaItem(title: "Minions", type: MediaType.movie, formats: [.dvd, .bluRay, .dvdr, .bluRay3D, .uhdBluRay, .video], discCount: 2)
     
     // MARK - TV Shows
     
-    static let show1 = MediaItem(
+    static let tvShow1 = MediaItem(
         title: "Happy Endings",
         releaseYear: 1998,
         type: .tvShow,
+        formats: [.dvd, .bluRay],
         discCount: 7,
         notes: "I haven't watched this yet",
         seasons: [
             Season(seasonNumber: 1, formats: [.bluRay], knownDiscCount: 3),
             Season(seasonNumber: 3, formats: [.dvd], knownDiscCount: 3),
-            Season(seasonNumber: 5, knownDiscCount: 1)
+            Season(seasonNumber: 5, knownDiscCount: 1),
         ]
     )
     
-    static let show2 = MediaItem(
+    static let tvShow2 = MediaItem(
         title: "King of Thrones",
         releaseYear: 2011,
         type: .tvShow,
@@ -41,8 +42,41 @@ enum PreviewData {
         seasons: [
             Season(seasonNumber: 1, knownDiscCount: 3),
             Season(seasonNumber: 2, knownDiscCount: 3),
-            Season(seasonNumber: 3, knownDiscCount: 6)
-        ]
+            Season(seasonNumber: 3, knownDiscCount: 6),
+        ],
+        ownedSeasonNumbers: [1, 2, 3],
+        missingSeasonNumbers: [],
+    )
+    
+    static let tvShow3 = MediaItem(
+        title: "100, The",
+        releaseYear: 2020,
+        type: .tvShow,
+        formats: [.dvd, .bluRay],
+        discCount: 9,
+        isCompleteSeries: false,
+        seasons: [
+            Season(seasonNumber: 1, knownDiscCount: 3),
+            Season(seasonNumber: 2, knownDiscCount: 3),
+            Season(seasonNumber: 3, knownDiscCount: 3),
+        ],
+        ownedSeasonNumbers: [1, 2, 3],
+        missingSeasonNumbers: [4, 5],
+    )
+    
+    static let tvShow4 = MediaItem(
+        title: "3rd Rock From the Sun",
+        type: .tvShow,
+        formats: [.dvd],
+        isCompleteSeries: false,
+        seasons: [
+            Season(seasonNumber: 1, knownDiscCount: 2),
+            Season(seasonNumber: 2, knownDiscCount: 4),
+            Season(seasonNumber: 3, knownDiscCount: 5),
+            Season(seasonNumber: 4, knownDiscCount: 3),
+            Season(seasonNumber: 5, knownDiscCount: 4),
+        ],
+        ownedSeasonNumbers: [1, 2, 3, 4, 5],
     )
     
     // MARK - Box Sets
@@ -51,6 +85,7 @@ enum PreviewData {
         title: "Full Metal Panic!",
         type: .tvShow,
         discCount: 7,
+        isCompleteSeries: true,
         seasons: [
             Season(
                 seasonNumber: 1,
@@ -73,11 +108,13 @@ enum PreviewData {
         let context = container.mainContext
 
         // Add videos
-        container.mainContext.insert(video1)
-        container.mainContext.insert(video2)
-        container.mainContext.insert(video3)
-        container.mainContext.insert(show1)
-        container.mainContext.insert(show2)
+        container.mainContext.insert(movie1)
+        container.mainContext.insert(movie2)
+        container.mainContext.insert(movie3)
+        container.mainContext.insert(tvShow1)
+        container.mainContext.insert(tvShow2)
+        container.mainContext.insert(tvShow4)
+        container.mainContext.insert(tvShow3)
         container.mainContext.insert(box1)
 
         return container

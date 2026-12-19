@@ -25,6 +25,11 @@ final class VideoStore {
         return true
     }
     
+    func deleteCollection(in modelContext: ModelContext) throws {
+        try modelContext.delete(model: MediaItem.self)
+        try modelContext.save()
+    }
+    
     func syncVideoData(dropboxFileService: DropboxFileService, dropboxPath: String, in modelContext: ModelContext)
         async -> String
     {

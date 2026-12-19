@@ -59,6 +59,7 @@ final class MediaItem {
     
     @Relationship(deleteRule: .cascade, inverse: \Season.show)
     var seasons: [Season] = []
+    var ownedSeasonNumbers: [Int] = []
     var missingSeasonNumbers: [Int] = []
     
     init(
@@ -71,6 +72,7 @@ final class MediaItem {
         copies: Int = 1,
         notes: String = "",
         seasons: [Season] = [],
+        ownedSeasonNumbers: [Int] = [],
         missingSeasonNumbers: [Int] = [],
     ) {
         self.title = title
@@ -82,6 +84,7 @@ final class MediaItem {
         self.copies = copies
         self.notes = notes
         self.seasons = seasons
+        self.ownedSeasonNumbers = ownedSeasonNumbers
         self.missingSeasonNumbers = missingSeasonNumbers
     }
     

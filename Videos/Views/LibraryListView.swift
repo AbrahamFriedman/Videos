@@ -5,25 +5,24 @@
 //  Created by Abraham Friedman on 12/16/26.
 //
 
-import SwiftUI
 import SwiftData
+import SwiftUI
 
 struct LibraryListView: View {
-    @Query(sort: \MediaItem.title) private var items: [MediaItem]
+    @Query(sort: \MediaItem.title) private var mediaItems: [MediaItem]
     @Environment(\.modelContext) private var modelContext
-    
+
     @State private var searchText = ""
     @State private var showingAddSheet = false
-    
+
     private var filteredItems: [MediaItem] {
         guard !searchText.trimmingCharacters(in: .whitespaces).isEmpty else {
-            return items
+            return mediaItems
         }
-        return items.filter { item in
-            item.title.localizedStandardContains(searchText)
-        }
+
+        return mediaItems.filter { $0.title.localizedStandardContains(searchText) }
     }
-    
+
     var body: some View {
         NavigationStack {
             List {
@@ -37,7 +36,7 @@ struct LibraryListView: View {
             .navigationTitle("Videos")
             .searchable(text: $searchText, prompt: "Search titles")
             .overlay {
-                if items.isEmpty {
+                if mediaItems.isEmpty {
                     ContentUnavailableView(
                         "No Videos Yet",
                         systemImage: "film.stack",
@@ -62,7 +61,7 @@ struct LibraryListView: View {
             }
         }
     }
-    
+
     private func deleteItems(at offsets: IndexSet) {
         for index in offsets {
             let itemToDelete = filteredItems[index]
@@ -73,14 +72,10 @@ struct LibraryListView: View {
 
 struct MediaRowView: View {
     let item: MediaItem
-    
+
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: 4) {
-                    Text(item.title)
-                        .font(.headline)
-                        .lineLimit(1)
-                   
                 HStack {
                     if item.type == .movie {
                         Image(systemName: "movieclapper")
@@ -89,15 +84,27 @@ struct MediaRowView: View {
                         Image(systemName: "tv")
                             .foregroundStyle(.secondary)
                     }
-                    
-                    Text(item.subtitle)
-                        .font(.subheadline)
+
+                    Text(item.title)
+                        .font(.headline)
+                        .lineLimit(1)
+                }
+
+                if item.type == .tvShow && !item.isCompleteSeries {
+                    Text(ownedSeasonSummary)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                
+                if item.type == .tvShow && !item.isCompleteSeries {
+                    Text(missingSeasonSummary)
+                        .font(.caption)
                         .foregroundStyle(.secondary)
                 }
             }
-            
+
             Spacer()
-            
+
             VStack(spacing: 4) {
                 if item.type == .tvShow {
                     if item.isCompleteSeries {
@@ -109,6 +116,22 @@ struct MediaRowView: View {
             }
         }
     }
+
+    private var ownedSeasonSummary: String {
+        let numbers = item.ownedSeasonNumbers
+        guard !numbers.isEmpty else { return "No season records" }
+        return "In library: Seasons " + numbers.map(String.init).joined(separator: ", ")
+    }
+
+    private var missingSeasonSummary: String {
+        if item.isCompleteSeries {
+            return "Complete"
+        } else if !item.missingSeasonNumbers.isEmpty {
+            return "Missing: Seasons: " + item.missingSeasonNumbers.map(String.init).joined(separator: ", ")
+        } else {
+            return "Missing: Unknown seasons"
+        }
+    }
 }
 
 #Preview("Library") {
@@ -117,6 +140,6 @@ struct MediaRowView: View {
 }
 
 #Preview("MediaRow") {
-    MediaRowView(item: PreviewData.show2)
+    MediaRowView(item: PreviewData.tvShow2)
         .modelContainer(PreviewData.container)
 }

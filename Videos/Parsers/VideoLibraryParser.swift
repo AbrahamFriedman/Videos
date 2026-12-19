@@ -468,7 +468,7 @@ public enum VideoLibraryImporter {
             let item = MediaItem(title: parsed.title,
                                  releaseYear: nil,
                                  type: parsed.type == .movie ? .movie : .tvShow,
-                                 formats: Set(parsed.formats.compactMap(mapFormat)),
+                                 formats: !parsed.formats.isEmpty ? Set(parsed.formats.compactMap(mapFormat)) : [.dvd],
                                  discCount: parsed.discCount,
                                  isCompleteSeries: parsed.isCompleteSeries,
                                  copies: parsed.copies,
