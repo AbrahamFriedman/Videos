@@ -476,6 +476,12 @@ public enum VideoLibraryImporter {
             // Preserve missing seasons independently of Season objects. Add this property
             // to MediaItem if it is not already present in the app model.
             item.missingSeasonNumbers = parsed.missingSeasonNumbers
+            
+            // Preserve the season numbers that are owned.
+            item.ownedSeasonNumbers = parsed.seasons
+                .map(\.number)
+                .sorted()
+            
             for parsedSeason in parsed.seasons {
                 let season = Season(seasonNumber: parsedSeason.number,
                                     formats: Set(parsedSeason.formats.compactMap(mapFormat)),

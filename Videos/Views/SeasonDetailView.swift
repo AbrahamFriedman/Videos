@@ -45,9 +45,9 @@ struct SeasonDetailView: View {
     var body: some View {
         List {
             Section("Season") {
-                LabeledContent("Format", value: season.formats.map(\.displayName).sorted().joined(separator: ", ").isEmpty
-                    ? "Not specified"
-                    : season.formats.map(\.displayName).sorted().joined(separator: ", "))
+                LabeledContent("Formats:") {
+                    FormatBadgeList(formats: season.formats, alignment: .trailing)
+                }
                 if let discs = season.knownDiscCount {
                     LabeledContent("Discs", value: "\(discs)")
                 }

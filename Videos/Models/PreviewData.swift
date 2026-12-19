@@ -70,13 +70,14 @@ enum PreviewData {
         formats: [.dvd],
         isCompleteSeries: false,
         seasons: [
-            Season(seasonNumber: 1, knownDiscCount: 2),
-            Season(seasonNumber: 2, knownDiscCount: 4),
-            Season(seasonNumber: 3, knownDiscCount: 5),
-            Season(seasonNumber: 4, knownDiscCount: 3),
-            Season(seasonNumber: 5, knownDiscCount: 4),
+            Season(seasonNumber: 1, formats: [.dvd], knownDiscCount: 2),
+            Season(seasonNumber: 2, formats: [.dvd], knownDiscCount: 4),
+            Season(seasonNumber: 3, formats: [.dvd], knownDiscCount: 5),
+            Season(seasonNumber: 4, formats: [.dvd], knownDiscCount: 3),
+            Season(seasonNumber: 5, formats: [.dvd], knownDiscCount: 4),
         ],
         ownedSeasonNumbers: [1, 2, 3, 4, 5],
+        missingSeasonNumbers: [6],
     )
     
     // MARK - Box Sets

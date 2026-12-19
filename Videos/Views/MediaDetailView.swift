@@ -145,3 +145,8 @@ struct MediaDetailView: View {
     MediaDetailView(item: PreviewData.box1)
         .modelContainer(PreviewData.container)
 }
+
+#Preview("3rd Rock") {
+    MediaDetailView(item: PreviewData.tvShow4)
+        .modelContainer(PreviewData.container)
+}
