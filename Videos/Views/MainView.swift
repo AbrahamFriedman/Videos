@@ -18,7 +18,6 @@ struct MainView: View {
     @State private var errorMessage: String? = nil
     @State private var statusMessage: String? = nil
 
-    @DropboxPath private var dropboxPath
     @Environment(\.modelContext) private var modelContext
     @Environment(DropboxFileService.self) private var dropboxFileService
 
