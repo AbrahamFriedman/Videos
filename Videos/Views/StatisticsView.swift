@@ -45,7 +45,12 @@ struct StatisticsView: View {
 
                 Section("Titles by Format") {
                     ForEach(MediaFormat.allCases) { format in
-                        LabeledContent(format.displayName, value: "\(count(for: format))")
+                        HStack {
+                            BadgeView(format: format)
+                            Spacer()
+                            Text("\(count(for: format))")
+                                .foregroundStyle(.secondary)
+                        }
                     }
                 }
             }
