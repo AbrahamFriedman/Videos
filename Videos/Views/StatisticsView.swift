@@ -14,6 +14,9 @@ struct StatisticsView: View {
     private var completeSeriesCount: Int {
         items.filter { $0.type == .tvShow && $0.isCompleteSeries }.count
     }
+    private var incompleteSeriesCount: Int {
+        items.filter { $0.type == .tvShow && !$0.isCompleteSeries }.count
+    }
 
     private var totalMissingSeasonsCount: Int {
         items.reduce(0) { total, item in
@@ -33,14 +36,20 @@ struct StatisticsView: View {
                     LabeledContent("Total Movies & TV Shows", value: "\(totalTitles)")
                     LabeledContent("Movies", value: "\(movieCount)")
                     LabeledContent("TV Shows", value: "\(showCount)")
-                    LabeledContent("TV Seasons", value: "\(totalSeasonCount)")
-                    LabeledContent("Complete Series", value: "\(completeSeriesCount)")
+                }
+
+                Section("TV Series") {
+                    LabeledContent("Complete", value: "\(completeSeriesCount)")
+                    LabeledContent("Incomplete", value: "\(incompleteSeriesCount)")
+                }
+
+                Section("Seasons") {
+                    LabeledContent("Seasons in Library", value: "\(totalSeasonCount)")
                     LabeledContent("Missing Seasons", value: "\(totalMissingSeasonsCount)")
                 }
 
                 Section("Physical Media") {
                     LabeledContent("Known Discs", value: "\(totalKnownDiscs)")
-                        .fontWeight(.semibold)
                 }
 
                 Section("Titles by Format") {
