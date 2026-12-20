@@ -8,13 +8,7 @@
 import SwiftData
 import SwiftUI
 
-enum Screen: Hashable {
-    case collection
-    case statistics
-}
-
 struct MainView: View {
-    @State private var selectedScreen: Screen = .collection
     @State private var errorMessage: String? = nil
     @State private var statusMessage: String? = nil
 
