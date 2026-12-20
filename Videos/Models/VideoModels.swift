@@ -61,6 +61,9 @@ final class MediaItem {
     var seasons: [Season] = []
     var ownedSeasonNumbers: [Int] = []
     var missingSeasonNumbers: [Int] = []
+    var missingSeasonCount: Int {
+        missingSeasonNumbers.count
+    }
     
     init(
         title: String,

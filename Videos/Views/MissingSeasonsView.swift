@@ -9,7 +9,6 @@ import SwiftData
 import SwiftUI
 
 struct MissingSeasonsView: View {
-
     @Environment(\.modelContext) private var modelContext
 
     @Query(sort: \MediaItem.title, order: .forward)
