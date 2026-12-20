@@ -21,21 +21,39 @@ struct FormatBadgeList: View {
     }
 
     var body: some View {
-        if !sortedFormats.isEmpty {
-            FlowLayout(alignment: alignment, horizontalSpacing: 7, verticalSpacing: 8) {
-                ForEach(sortedFormats, id: \.self) { format in
-                    BadgeView(format: format)
-                        .accessibilityLabel(format.displayName)
+        Group {
+            if !sortedFormats.isEmpty {
+                FlowLayout(alignment: alignment, horizontalSpacing: 7, verticalSpacing: 8) {
+                    ForEach(sortedFormats, id: \.self) { format in
+                        BadgeView(format: format)
+                            .accessibilityLabel(format.displayName)
+                    }
                 }
+                .padding(.vertical, 2)
             }
-            .padding(.vertical, 2)
         }
     }
 }
 
 #Preview {
-    @Previewable @State var selectedFormats: Set<MediaFormat> = [.bluRay, .uhdBluRay]
+    @Previewable @State var selectedFormats: Set<MediaFormat> = [.dvd, .dvdr, .bluRay, .bluRay3D, .uhdBluRay, .video]
+    @Previewable @State var nonSelectedFormats: Set<MediaFormat> = []
+    @Previewable @State var someSelectedFormats: Set<MediaFormat> = [.dvd, .bluRay]
 
-    FormatBadgeList(formats: selectedFormats)
-        .padding()
+    VStack(alignment: .leading, spacing: 20) {
+        Text("All formats")
+        FormatBadgeList(formats: selectedFormats)
+
+        Divider()
+
+        Text("No formats")
+        FormatBadgeList(formats: nonSelectedFormats)
+
+        Divider()
+
+        Text("Some formats")
+        FormatBadgeList(formats: someSelectedFormats)
+    }
+    .padding()
+    .frame(maxWidth: .infinity, alignment: .leading)
 }
