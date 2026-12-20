@@ -129,6 +129,12 @@ final class MediaItem {
         seasons.sorted { $0.seasonNumber < $1.seasonNumber }
     }
     
+    var allKnownSeasonNumbers: [Int] {
+        Array(Set(
+            ownedSeasonNumbers + missingSeasonNumbers
+        )).sorted()
+    }
+    
     /// Subtitle shown in the main list row
     var subtitle: String {
         let baseLabel: String = {

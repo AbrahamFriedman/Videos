@@ -25,6 +25,10 @@ struct MainView: View {
 
     var body: some View {
         TabView {
+            Tab("Missing", systemImage: "film.stack") {
+                MissingSeasonsView()
+            }
+            
             Tab("Collection", systemImage: "film.stack") {
                 LibraryListView()
 //                VideoLibraryCollectionView()
