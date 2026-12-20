@@ -95,7 +95,7 @@ struct MediaRowView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
-                
+
                 if item.type == .tvShow && !item.isCompleteSeries {
                     Text(missingSeasonSummary)
                         .font(.caption)

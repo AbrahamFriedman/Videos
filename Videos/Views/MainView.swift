@@ -18,8 +18,9 @@ struct MainView: View {
     @State private var errorMessage: String? = nil
     @State private var statusMessage: String? = nil
 
-    @AppStorage("dropboxPath") private var dropboxPath: String =
-        "/Videos and DVDs.docx"
+//    @AppStorage("dropboxPath") private var dropboxPath: String =
+//        "/Videos and DVDs.docx"
+    @DropboxPath private var dropboxPath
     @Environment(\.modelContext) private var modelContext
     @Environment(DropboxFileService.self) private var dropboxFileService
 
@@ -28,10 +29,9 @@ struct MainView: View {
             Tab("Missing", systemImage: "film.stack") {
                 MissingSeasonsView()
             }
-            
+
             Tab("Collection", systemImage: "film.stack") {
                 LibraryListView()
-//                VideoLibraryCollectionView()
             }
 
             Tab("Statistics", systemImage: "chart.bar") {

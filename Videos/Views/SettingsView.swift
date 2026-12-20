@@ -11,9 +11,10 @@ import SwiftUI
 
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
-    @AppStorage("dropboxPath") private var dropboxPath: String =
-        "/Videos and DVDs.docx"
-
+//    @AppStorage("dropboxPath") private var dropboxPath: String =
+//        "/Videos and DVDs.docx"
+    @DropboxPath private var dropboxPath
+    
     @State private var draftDropboxPath = ""
     @State private var draftPrimaryPuzzleCount = 75
 

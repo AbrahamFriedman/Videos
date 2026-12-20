@@ -5,10 +5,11 @@ import SwiftUI
 struct VideosApp: App {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.modelContext) private var modelContext
-    @AppStorage("dropboxPath") private var dropboxPath: String =
-        "/Videos and DVDs.docx"
+//    @AppStorage("dropboxPath") private var dropboxPath: String =
+//        "/Videos and DVDs.docx"
     @AppStorage("dropboxRevision") private var savedRevision = ""
-
+    @DropboxPath private var dropboxPath
+    
     @State private var authManager: DropboxAuthManager
     @State private var dropboxFileService: DropboxFileService
     @State private var didEnterBackground = true // Starts true so it runs on initial launch
