@@ -11,8 +11,6 @@ import SwiftUI
 
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
-//    @AppStorage("dropboxPath") private var dropboxPath: String =
-//        "/Videos and DVDs.docx"
     @DropboxPath private var dropboxPath
     
     @State private var draftDropboxPath = ""

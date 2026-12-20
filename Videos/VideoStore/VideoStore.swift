@@ -11,7 +11,7 @@ import SwiftUI
 
 @MainActor
 final class VideoStore {
-    @AppStorage("dropboxRevision") private var savedRevision = ""
+    @DropboxRevision private var savedRevision
 
     func isNewFile(dropboxFileService: DropboxFileService, dropboxPath: String, in modelContext: ModelContext) async throws -> Bool {
         let metadata = try await dropboxFileService.getFileMetadata(dropboxPath: dropboxPath)
