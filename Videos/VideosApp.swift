@@ -7,12 +7,15 @@ struct VideosApp: App {
     @Environment(\.modelContext) private var modelContext
     @AppStorage("dropboxPath") private var dropboxPath: String =
         "/Videos and DVDs.docx"
+    @AppStorage("dropboxRevision") private var savedRevision = ""
 
     @State private var authManager: DropboxAuthManager
     @State private var dropboxFileService: DropboxFileService
     @State private var didEnterBackground = true // Starts true so it runs on initial launch
     @State private var isInitialLoading = true
     @State private var hasNewFile = false
+    @State private var shouldLoad = false
+    @State private var previousRevision = ""
     
     private let container: ModelContainer
 
@@ -33,8 +36,11 @@ struct VideosApp: App {
             ContentView()
                 .environment(authManager)
                 .environment(dropboxFileService)
+                .task {
+                    await checkAndPrepareImport()
+                }
                 .overlay {
-                    if isInitialLoading || hasNewFile {
+                    if shouldLoad {
                         ZStack {
                             VideoLibraryImportPreviewScreen(
                                 downloadDocument: {
@@ -43,16 +49,11 @@ struct VideosApp: App {
                                 onDismiss: {
                                     isInitialLoading = false
                                     hasNewFile = false
+                                    savedRevision = previousRevision
+                                    shouldLoad = false
                                 }
                             )
                         }
-//                        ZStack {
-//                            Color(.systemBackground)
-//                                .ignoresSafeArea()
-//                            
-//                            ProgressView("Loading videos...")
-//                                .controlSize(.large)
-//                        }
                     }
                 }
                 .onChange(of: scenePhase) { oldPhase, newPhase in
@@ -62,7 +63,7 @@ struct VideosApp: App {
                         didEnterBackground = false
                         // Runs on initial launch AND whenever returning from background
                         Task {
-                            await loadInitialCollectionAndCheckDropbox()
+                            await checkAndPrepareImport()
                         }
                     }
                 }
@@ -76,14 +77,50 @@ struct VideosApp: App {
         
         hasNewFile = await isNewFile()
         
-//        if !hasNewFile {
-//            isInitialLoading = false
-//        }
+        if !hasNewFile {
+            isInitialLoading = false
+        }
 //        _ = await VideoStore().syncVideoData(
 //            dropboxFileService: dropboxFileService,
 //            dropboxPath: dropboxPath,
 //            in: container.mainContext
 //        )
+    }
+    
+    @MainActor
+    private func shouldLoad() async -> Bool {
+        print("Checking shouldLoad...")
+        if isInitialLoading {
+            print("yes, initial loading")
+            return true
+        }
+        
+        hasNewFile = await isNewFile()
+
+        if hasNewFile {
+            return true
+        }
+        
+        return false
+    }
+    
+    @MainActor
+    private func checkAndPrepareImport() async {
+        let needsLoad = await shouldLoad()
+        if needsLoad {
+            previousRevision = savedRevision
+            
+            do {
+                savedRevision = try await VideoStore().getFileRevision(
+                    dropboxFileService: dropboxFileService,
+                    dropboxPath: dropboxPath,
+                    in: container.mainContext
+                )
+            } catch {
+                print("Unable to get file revision")
+            }
+        }
+        shouldLoad = needsLoad
     }
     
     @MainActor

@@ -25,6 +25,12 @@ final class VideoStore {
         return true
     }
     
+    func getFileRevision(dropboxFileService: DropboxFileService, dropboxPath: String, in modelContext: ModelContext) async throws -> String {
+        let metadata = try await dropboxFileService.getFileMetadata(dropboxPath: dropboxPath)
+        
+        return metadata.rev
+    }
+    
     func deleteCollection(in modelContext: ModelContext) throws {
         try modelContext.delete(model: MediaItem.self)
         try modelContext.save()
