@@ -24,7 +24,7 @@ struct MainView: View {
 
     var body: some View {
         TabView {
-            Tab("Missing", systemImage: "film.stack") {
+            Tab("Missing", systemImage: "tv") {
                 MissingSeasonsView()
             }
 
