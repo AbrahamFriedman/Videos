@@ -13,7 +13,7 @@ enum PreviewData {
     
     static let movie1 = MediaItem(title: "Peppermint", type: .movie, discCount: 1, copies: 2)
     static let movie2 = MediaItem(title: "Two Night Stand", type: .movie, discCount: 1)
-    static let movie3 = MediaItem(title: "Minions", type: MediaType.movie, formats: [.dvd, .bluRay, .dvdr, .bluRay3D, .uhdBluRay, .video], discCount: 2)
+    static let movie3 = MediaItem(title: "Minions", type: MediaType.movie, formats: [.dvd, .bluRay, .dvdr, .bluRay3D, .uhdBluRay, .video], discCount: 2, copies: 2)
     
     // MARK - TV Shows
     

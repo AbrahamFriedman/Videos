@@ -100,6 +100,7 @@ struct MediaRowView: View {
                     Text(missingSeasonSummary)
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        .foregroundStyle(item.isCompleteSeries ? .green : (item.missingSeasonNumbers.isEmpty ? .orange : .red))
                 }
             }
 

@@ -5,8 +5,8 @@
 //  Created by Abraham Friedman on 12/16/26.
 //
 
-import SwiftUI
 import SwiftData
+import SwiftUI
 
 struct MediaDetailView: View {
     @Bindable var item: MediaItem
@@ -15,45 +15,80 @@ struct MediaDetailView: View {
     var body: some View {
         Form {
             // MARK: - Basic Info
-            
-            Section("Details") {
-                TextField("Title", text: $item.title)
-                
-                if item.type == .movie {
-                    OptionalDiscStepper(title: "Known Disc Count", discCount: $item.discCount)
-                } else {
-                    Toggle("Complete Series", isOn: $item.isCompleteSeries)
 
-                    // If it's a Complete Series box set with no individual season rows, allow setting total discs directly
-                    if item.seasons.isEmpty {
-                        OptionalDiscStepper(title: "Known Disc Count", discCount: $item.discCount)
-                    } else {
-                        LabeledContent(
-                            item.hasUnknownSeasonDiscs ? "Known Discs" : "Total Discs",
-                            value: item.totalDiscCount.map(String.init) ?? "Unknown"
-                        )
+            Section("Details") {
+                if item.type == .tvShow {
+                    HStack {
+                        Text("Series")
+                        Spacer()
+                        if item.isCompleteSeries {
+                            BadgeView(text: "COMPLETE", style: .good)
+                        } else {
+                            BadgeView(text: "INCOMPLETE", style: .bad)
+                        }
                     }
                 }
                 
+                if let year = item.releaseYear {
+                    LabeledContent("Release year", value: String(year))
+                }
+
+                if item.type == .movie {
+                    LabeledContent(
+                        item.hasUnknownSeasonDiscs ? "Known Discs" : "Total Discs",
+                        value: item.totalDiscCount.map(String.init) ?? "Unknown"
+                    )
+                } else {
+                    LabeledContent(
+                        item.hasUnknownSeasonDiscs ? "Known Discs" : "Total Discs",
+                        value: item.totalDiscCount.map(String.init) ?? "Unknown"
+                    )
+                }
+
                 if item.copies > 1 {
                     LabeledContent("Copies", value: item.copies, format: .number)
                 }
-                
+
                 HStack {
                     if item.formats.isEmpty {
-                        LabeledContent("Formats:", value: "Unknown")
+                        LabeledContent("Formats", value: "Unknown")
                     } else {
-                        LabeledContent("Formats:") {
+                        LabeledContent("Formats") {
                             FormatBadgeList(formats: item.formats, alignment: .trailing)
                         }
                     }
 
                 }
+
+                if item.type != .movie {
+                    if !item.isCompleteSeries {
+                        HStack {
+                            Text("Missing Seasons")
+
+                            Spacer()
+
+                            if !item.missingSeasonNumbers.isEmpty {
+                                Text(item.missingSeasonNumbers.map(String.init).joined(separator: ", "))
+                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(
+                                        item.isCompleteSeries
+                                            ? .green : (item.missingSeasonNumbers.isEmpty ? .orange : .red)
+                                    )
+                            } else {
+                                Text("Unknown")
+                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(
+                                        item.isCompleteSeries
+                                            ? .green : (item.missingSeasonNumbers.isEmpty ? .orange : .red)
+                                    )
+                            }
+                        }
+                    }
+                }
             }
 
-
             // MARK: - Seasons (TV Shows Only)
-            
+
             if item.type == .tvShow {
                 Section {
                     ForEach(item.sortedSeasons) { season in
@@ -64,7 +99,7 @@ struct MediaDetailView: View {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(season.displayName)
                                         .font(.headline)
-                                    
+
                                     if let discs = season.knownDiscCount {
                                         Text(discs == 1 ? "1 Disc" : "\(discs) Discs")
                                             .font(.caption)
@@ -75,9 +110,9 @@ struct MediaDetailView: View {
                                             .foregroundStyle(.tertiary)
                                     }
                                 }
-                                
+
                                 Spacer()
-                                
+
                                 FormatBadgeList(formats: season.formats, alignment: .trailing)
                             }
                         }
@@ -107,8 +142,7 @@ struct MediaDetailView: View {
         Binding(
             get: { item.formats.contains(format) },
             set: { isOwned in
-                if isOwned { item.formats.insert(format) }
-                else { item.formats.remove(format) }
+                if isOwned { item.formats.insert(format) } else { item.formats.remove(format) }
             }
         )
     }
@@ -127,6 +161,16 @@ struct MediaDetailView: View {
                 item.seasons.remove(at: actualIndex)
             }
             modelContext.delete(seasonToDelete)
+        }
+    }
+
+    private var missingSeasonSummary: String {
+        if item.isCompleteSeries {
+            return "Complete"
+        } else if !item.missingSeasonNumbers.isEmpty {
+            return "Missing: Seasons: " + item.missingSeasonNumbers.map(String.init).joined(separator: ", ")
+        } else {
+            return "Missing: Unknown seasons"
         }
     }
 }
