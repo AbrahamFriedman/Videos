@@ -9,12 +9,6 @@ import SwiftData
 import SwiftUI
 
 struct MainView: View {
-    @State private var errorMessage: String? = nil
-    @State private var statusMessage: String? = nil
-
-    @Environment(\.modelContext) private var modelContext
-    @Environment(DropboxFileService.self) private var dropboxFileService
-
     var body: some View {
         TabView {
             Tab("Missing", systemImage: "tv") {
@@ -29,32 +23,10 @@ struct MainView: View {
                 StatisticsView()
             }
         }
-        .alert(
-            "Collection update",
-            isPresented: Binding(
-                get: { statusMessage != nil },
-                set: { if !$0 { statusMessage = nil } }
-            )
-        ) {
-            Button("OK") { statusMessage = nil }
-        } message: {
-            Text(statusMessage ?? "")
-        }
-
-        if let errorMessage {
-            Text(errorMessage)
-                .foregroundStyle(.red)
-                .font(.footnote)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal)
-        }
     }
 }
 
 #Preview {
-    let authManager = DropboxAuthManager()
-
     MainView()
-        .environment(DropboxFileService(authManager: authManager))
         .modelContainer(PreviewData.container)
 }
