@@ -5,6 +5,7 @@ struct StatisticsView: View {
     @Query private var items: [MediaItem]
 
     // MARK: - Overall Totals
+
     private var totalTitles: Int { items.count }
     private var movieCount: Int { items.filter { $0.type == .movie }.count }
     private var showCount: Int { items.filter { $0.type == .tvShow }.count }
@@ -24,8 +25,7 @@ struct StatisticsView: View {
         }
     }
 
-    // MARK: - Format Breakdown
-    private func count(for format: MediaFormat) -> Int {
+    private func formatCount(for format: MediaFormat) -> Int {
         items.filter { $0.displayFormats.contains(format) }.count
     }
 
@@ -57,7 +57,7 @@ struct StatisticsView: View {
                         HStack {
                             BadgeView(format: format)
                             Spacer()
-                            Text("\(count(for: format))")
+                            Text("\(formatCount(for: format))")
                                 .foregroundStyle(.secondary)
                         }
                     }
