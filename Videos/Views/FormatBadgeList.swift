@@ -13,7 +13,7 @@ struct FormatBadgeList: View {
 
     // Preserves a consistent, predictable badge order regardless of Set iteration order
     private static let displayOrder: [MediaFormat] = [
-        .dvd, .dvdr, .bluRay, .bluRay3D, .uhdBluRay, .video
+        .dvd, .dvdr, .bluRay, .bluRay3D, .uhdBluRay, .video,
     ]
 
     private var sortedFormats: [MediaFormat] {
@@ -33,10 +33,9 @@ struct FormatBadgeList: View {
     }
 }
 
-
 #Preview {
     @Previewable @State var selectedFormats: Set<MediaFormat> = [.bluRay, .uhdBluRay]
-    
+
     FormatBadgeList(formats: selectedFormats)
         .padding()
 }
