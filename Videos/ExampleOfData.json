@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "exportedAt": "2026-12-21T21:30:00Z",
+  "mediaItems": [
+    {
+      "title": "The Shawshank Redemption",
+      "releaseYear": 1994,
+      "type": "movie",
+      "formats": [
+        "dvd",
+        "bluRay"
+      ],
+      "discCount": 1,
+      "isCompleteSeries": false,
+      "copies": 2,
+      "notes": "Special edition Blu-ray.",
+      "seasons": [],
+      "ownedSeasonNumbers": [],
+      "missingSeasonNumbers": []
+    },
+    {
+      "title": "Example TV Show",
+      "releaseYear": 2020,
+      "type": "tvShow",
+      "formats": [
+        "bluRay"
+      ],
+      "discCount": null,
+      "isCompleteSeries": false,
+      "copies": 1,
+      "notes": "Still collecting the series.",
+      "seasons": [
+        {
+          "seasonNumber": 1,
+          "formats": [
+            "bluRay"
+          ],
+          "knownDiscCount": 2,
+          "notes": "Complete season.",
+          "episodes": [
+            {
+              "episodeNumber": 1,
+              "title": "The Beginning",
+              "missing": false
+            },
+            {
+              "episodeNumber": 2,
+              "title": "A New Day",
+              "missing": false
+            },
+            {
+              "episodeNumber": 3,
+              "title": "The Missing Chapter",
+              "missing": true
+            }
+          ]
+        },
+        {
+          "seasonNumber": 2,
+          "formats": [
+            "dvd"
+          ],
+          "knownDiscCount": null,
+          "notes": "Disc count not yet verified.",
+          "episodes": []
+        }
+      ],
+      "ownedSeasonNumbers": [
+        1
+      ],
+      "missingSeasonNumbers": [
+        2,
+        3
+      ]
+    }
+  ]
+}

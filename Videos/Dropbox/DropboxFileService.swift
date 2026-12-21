@@ -66,6 +66,10 @@ final class DropboxFileService {
         
         return try JSONDecoder().decode(DropboxFileMetadata.self, from: data)
     }
+    
+    func uploadFile(data: Data, dropboxPath: String) async throws {
+        
+    }
 }
 
 

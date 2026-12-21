@@ -14,3 +14,18 @@ struct VideoImporter {
         return WordDocumentParser().parse(xml: xml)
     }
 }
+
+struct MediaLibraryImporter {
+    func importLibrary(jsonData: Data) throws {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+
+        let library = try decoder.decode(
+            MediaLibraryExport.self,
+            from: jsonData
+        )
+
+        print("Schema version: \(library.schemaVersion)")
+        print("Number of titles: \(library.mediaItems.count)")
+    }
+}
