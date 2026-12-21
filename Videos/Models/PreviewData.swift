@@ -14,6 +14,7 @@ enum PreviewData {
     static let movie1 = MediaItem(title: "Peppermint", type: .movie, discCount: 1, copies: 2)
     static let movie2 = MediaItem(title: "Two Night Stand", type: .movie, discCount: 1)
     static let movie3 = MediaItem(title: "Minions", type: MediaType.movie, formats: [.dvd, .bluRay, .dvdr, .bluRay3D, .uhdBluRay, .video], discCount: 2, copies: 2)
+    static let movie4 = MediaItem(title: "G Gundam Mobile Fighter Express Special Version", type: .movie, discCount: 1)
     
     // MARK - TV Shows
     
@@ -112,6 +113,7 @@ enum PreviewData {
         container.mainContext.insert(movie1)
         container.mainContext.insert(movie2)
         container.mainContext.insert(movie3)
+        container.mainContext.insert(movie4)
         container.mainContext.insert(tvShow1)
         container.mainContext.insert(tvShow2)
         container.mainContext.insert(tvShow4)

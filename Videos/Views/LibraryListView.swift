@@ -87,7 +87,7 @@ struct MediaRowView: View {
 
                     Text(item.title)
                         .font(.headline)
-                        .lineLimit(1)
+                        .lineLimit(2)
                 }
 
                 if item.type == .tvShow && !item.isCompleteSeries {

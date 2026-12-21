@@ -68,7 +68,87 @@ final class DropboxFileService {
     }
     
     func uploadFile(data: Data, dropboxPath: String) async throws {
-        
+        let token = try await authManager.getValidAccessToken()
+
+        let url = URL(
+            string: "https://content.dropboxapi.com/2/files/upload"
+        )!
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+
+        // Authorization
+        request.setValue(
+            "Bearer \(token)",
+            forHTTPHeaderField: "Authorization"
+        )
+
+        // Ensure Dropbox path starts with "/"
+        let normalizedPath = dropboxPath.hasPrefix("/")
+            ? dropboxPath
+            : "/\(dropboxPath)"
+
+        // Dropbox upload arguments
+        let apiArg: [String: Any] = [
+            "path": normalizedPath,
+            "mode": "overwrite",
+            "autorename": false,
+            "mute": false,
+            "strict_conflict": false
+        ]
+
+        let jsonData = try JSONSerialization.data(
+            withJSONObject: apiArg
+        )
+
+        guard let jsonString = String(
+            data: jsonData,
+            encoding: .utf8
+        ) else {
+            throw DropboxError.downloadFailed(
+                "Unable to encode Dropbox upload arguments."
+            )
+        }
+
+        request.setValue(
+            jsonString,
+            forHTTPHeaderField: "Dropbox-API-Arg"
+        )
+
+        // File contents
+        request.setValue(
+            "application/octet-stream",
+            forHTTPHeaderField: "Content-Type"
+        )
+
+        request.httpBody = data
+
+        // Upload to Dropbox
+        let (responseData, response) =
+            try await URLSession.shared.data(for: request)
+
+        guard let httpResponse = response as? HTTPURLResponse else {
+            throw DropboxError.downloadFailed(
+                "Invalid response from Dropbox."
+            )
+        }
+
+        guard httpResponse.statusCode == 200 else {
+            let errorMessage = String(
+                data: responseData,
+                encoding: .utf8
+            ) ?? "HTTP Error \(httpResponse.statusCode)"
+
+            throw DropboxError.downloadFailed(
+                "Dropbox upload failed (\(httpResponse.statusCode)): \(errorMessage)"
+            )
+        }
+
+        print("""
+        Dropbox upload successful.
+        File: \(normalizedPath)
+        Size: \(data.count) bytes
+        """)
     }
 }
 
