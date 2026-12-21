@@ -5,39 +5,8 @@
 //  Created by Abraham Friedman on 12/16/26.
 //
 
-import SwiftUI
 import SwiftData
-
-//struct SeasonDetailView: View {
-//    @Bindable var season: Season
-//
-//    var body: some View {
-//        Form {
-//            Section("Season Info") {
-//                Stepper("Season \(season.seasonNumber)", value: $season.seasonNumber, in: 1...50)
-//                OptionalDiscStepper(title: "Known Disc Count", discCount: $season.knownDiscCount)
-//            }
-//
-//            Section("Formats Owned") {
-//                ForEach(MediaFormat.allCases) { format in
-//                    Toggle(format.displayName, isOn: Binding(
-//                        get: { season.formats.contains(format) },
-//                        set: { isOwned in
-//                            if isOwned { season.formats.insert(format) }
-//                            else { season.formats.remove(format) }
-//                        }
-//                    ))
-//                }
-//            }
-//
-//            Section("Season Notes") {
-//                TextField("Notes for Season \(season.seasonNumber)", text: $season.notes, axis: .vertical)
-//                    .lineLimit(3...8)
-//            }
-//        }
-//        .navigationTitle(season.displayName)
-//    }
-//}
+import SwiftUI
 
 struct SeasonDetailView: View {
     let season: Season
@@ -51,16 +20,13 @@ struct SeasonDetailView: View {
                 if let discs = season.knownDiscCount {
                     LabeledContent("Discs", value: "\(discs)")
                 }
-                if !season.notes.isEmpty {
-                    Text(season.notes)
-                }
             }
 
             if !season.sortedEpisodes.isEmpty {
                 Section("Episodes") {
                     ForEach(season.sortedEpisodes, id: \.persistentModelID) { episode in
                         HStack {
-                            Text(episode.displayName)
+                            Text("#\(episode.episodeNumber) - " + episode.title)
                             Spacer()
                             if episode.missing {
                                 Text("Missing")
@@ -71,13 +37,19 @@ struct SeasonDetailView: View {
                     }
                 }
             }
+
+            Section("Notes") {
+                if !season.notes.isEmpty {
+                    Text(season.notes)
+                } else {
+                    Text("None")
+                }
+            }
         }
         .navigationTitle(season.displayName)
         .navigationBarTitleDisplayMode(.inline)
     }
 }
-
-
 
 #Preview("Simple") {
     let season1 = Season(seasonNumber: 1, formats: [.dvd], knownDiscCount: 3)
@@ -105,3 +77,19 @@ struct SeasonDetailView: View {
         .modelContainer(PreviewData.container)
 }
 
+#Preview("Episodes") {
+    let season1 = Season(
+        seasonNumber: 1,
+        formats: [.dvd],
+        knownDiscCount: 3,
+        notes: "A lot of episodes",
+        episodes: [
+            Episode(episodeNumber: 1, title: "Starting", missing: true),
+            Episode(episodeNumber: 2, title: "Middle", missing: false),
+            Episode(episodeNumber: 3, title: "End", missing: false),
+        ]
+    )
+
+    SeasonDetailView(season: season1)
+        .modelContainer(PreviewData.container)
+}
