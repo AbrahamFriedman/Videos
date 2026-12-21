@@ -12,11 +12,25 @@ import SwiftUI
 @MainActor
 final class VideoStore {
     @DropboxRevision private var savedRevision
+    
+    func revisionToImport(dropboxFileService: DropboxFileService, dropboxPath: String) async throws -> String? {
+        let metadata = try await dropboxFileService.getFileMetadata(dropboxPath: dropboxPath)
+
+        print("Checking file rev metadata \(metadata.rev) vs. savedRevision \(savedRevision)")
+
+        guard metadata.rev != savedRevision else {
+            print("File is already up to date (rev: \(metadata.rev))")
+            return nil
+        }
+
+        return metadata.rev
+    }
 
     func isNewFile(dropboxFileService: DropboxFileService, dropboxPath: String, in modelContext: ModelContext) async throws -> Bool {
         let metadata = try await dropboxFileService.getFileMetadata(dropboxPath: dropboxPath)
 
         // Skip download if the file version on Dropbox hasn't changed
+        print("Checking file rev metadata \(metadata.rev) vs. savedRevision \(savedRevision)")
         guard metadata.rev != savedRevision else {
             print("File is already up to date (rev: \(metadata.rev))")
             return false

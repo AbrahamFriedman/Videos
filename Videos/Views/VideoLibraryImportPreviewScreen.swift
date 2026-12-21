@@ -1,32 +1,39 @@
+
 import SwiftData
 import SwiftUI
 
 /// A review-first import workflow for the Video - DVD.docx file stored in Dropbox.
 ///
 /// Supply the app's existing Dropbox download function as an async closure that
-/// returns the DOCX bytes. For example:
-/// VideoLibraryImportPreviewScreen {
-///     try await downloadFile(path: "/Video and DVDs.docx")
-/// }
+/// returns the DOCX bytes.
 ///
 /// Requirements:
 /// - Add VideoLibraryParser.swift to the same app target.
 /// - Add ZIPFoundation through Swift Package Manager.
 /// - The app's MediaItem model must include:
-///       var missingSeasonNumbers: [Int] = []
+///     var missingSeasonNumbers: [Int] = []
 ///
 /// Downloading and parsing do not change SwiftData. The user must explicitly
 /// confirm before the parsed records are saved.
+
 @MainActor
 struct VideoLibraryImportPreviewScreen: View {
+
     @Environment(\.modelContext) private var modelContext
 
     /// Adapt the existing Dropbox function to this no-argument async closure.
     let downloadDocument: () async throws -> Data
+
+    /// Called only after the import has successfully saved to SwiftData.
+    var onImportComplete: () -> Void = {}
+
+    /// Called when the preview screen should be dismissed.
     var onDismiss: () -> Void = {}
 
     @State private var parseResult: VideoLibraryParseResult?
+
     private let selectedFileName = "Video and DVDs.docx"
+
     @State private var isDownloading = false
     @State private var hasAttemptedDownload = false
     @State private var searchText = ""
@@ -47,27 +54,35 @@ struct VideoLibraryImportPreviewScreen: View {
 
     private var visibleItems: [ParsedVideoItem] {
         guard let items = parseResult?.items else { return [] }
+
         return items.filter { item in
             let matchesFilter: Bool
+
             switch selectedFilter {
             case .all:
                 matchesFilter = true
+
             case .movies:
                 matchesFilter = item.type == .movie
+
             case .shows:
                 matchesFilter = item.type == .tvShow
+
             case .needsReview:
                 matchesFilter =
-                    !item.notes.isEmpty || !item.missingSeasonNumbers.isEmpty
-                    || item.seasons.contains(where: { !$0.notes.isEmpty })
+                    !item.notes.isEmpty ||
+                    !item.missingSeasonNumbers.isEmpty ||
+                    item.seasons.contains(where: { !$0.notes.isEmpty })
             }
 
             let matchesSearch =
-                searchText.isEmpty
-                || item.title.localizedCaseInsensitiveContains(searchText)
-                || item.notes.joined(separator: " ").localizedCaseInsensitiveContains(searchText)
-                || item.seasons.contains(where: {
-                    "Season \($0.number)".localizedCaseInsensitiveContains(searchText)
+                searchText.isEmpty ||
+                item.title.localizedCaseInsensitiveContains(searchText) ||
+                item.notes.joined(separator: " ")
+                    .localizedCaseInsensitiveContains(searchText) ||
+                item.seasons.contains(where: {
+                    "Season \($0.number)"
+                        .localizedCaseInsensitiveContains(searchText)
                 })
 
             return matchesFilter && matchesSearch
@@ -109,20 +124,33 @@ struct VideoLibraryImportPreviewScreen: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button {
-                        Task { await downloadAndParseDocument() }
+                        Task {
+                            await downloadAndParseDocument()
+                        }
                     } label: {
-                        Label("Reload from Dropbox", systemImage: "arrow.clockwise")
+                        Label(
+                            "Reload from Dropbox",
+                            systemImage: "arrow.clockwise"
+                        )
                     }
                     .disabled(isDownloading)
                 }
+
                 ToolbarItem(placement: .topBarTrailing) {
                     if parseResult != nil {
                         Button {
                             isShowingImportConfirmation = true
                         } label: {
-                            Label("Import", systemImage: "square.and.arrow.down")
+                            Label(
+                                "Import",
+                                systemImage: "square.and.arrow.down"
+                            )
                         }
-                        .disabled(didImport || (parseResult?.items.isEmpty ?? true) || errorCount > 0)
+                        .disabled(
+                            didImport ||
+                            (parseResult?.items.isEmpty ?? true) ||
+                            errorCount > 0
+                        )
                     }
                 }
             }
@@ -137,18 +165,14 @@ struct VideoLibraryImportPreviewScreen: View {
                 titleVisibility: .visible
             ) {
                 Button("Import into Library", role: .destructive) {
-                    do {
-                        try VideoStore().deleteCollection(in: modelContext)
-                        importParsedLibrary()
-                        onDismiss()
-                    } catch {
-                        print("Unable to delete and import library, error: \(error).localizedDescription")
-                    }
+                    performImport()
                 }
 
                 Button("Cancel", role: .cancel) {
+                    // Do not update the Dropbox revision.
                     onDismiss()
                 }
+
             } message: {
                 Text(
                     "This saves the previewed movies and TV shows to your library. Review warnings and unparsed entries before continuing."
@@ -160,18 +184,28 @@ struct VideoLibraryImportPreviewScreen: View {
                 Text(errorMessage)
             }
             .alert("Import Complete", isPresented: $didImport) {
-                Button("OK", role: .cancel) {}
+                Button("OK", role: .cancel) {
+                    onDismiss()
+                }
             } message: {
-                Text("The parsed video records were saved to your SwiftData library.")
+                Text(
+                    "The parsed video records were saved to your SwiftData library."
+                )
             }
         }
     }
 
+    // MARK: - Empty State
+
     private var emptyState: some View {
         ContentUnavailableView {
             Label(
-                isDownloading ? "Downloading from Dropbox" : "Video Library Not Loaded",
-                systemImage: isDownloading ? "icloud.and.arrow.down" : "doc.text.magnifyingglass"
+                isDownloading
+                    ? "Downloading from Dropbox"
+                    : "Video Library Not Loaded",
+                systemImage: isDownloading
+                    ? "icloud.and.arrow.down"
+                    : "doc.text.magnifyingglass"
             )
         } description: {
             Text(
@@ -184,7 +218,9 @@ struct VideoLibraryImportPreviewScreen: View {
                 ProgressView()
             } else {
                 Button("Download from Dropbox") {
-                    Task { await downloadAndParseDocument() }
+                    Task {
+                        await downloadAndParseDocument()
+                    }
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(isDownloading)
@@ -192,38 +228,72 @@ struct VideoLibraryImportPreviewScreen: View {
         }
     }
 
-    private func previewList(_ result: VideoLibraryParseResult) -> some View {
+    // MARK: - Preview List
+
+    private func previewList(
+        _ result: VideoLibraryParseResult
+    ) -> some View {
+
         List {
             Section {
                 VStack(alignment: .leading, spacing: 8) {
-                    Label(selectedFileName, systemImage: "doc.text")
-                        .font(.headline)
-                        .lineLimit(2)
+
+                    Label(
+                        selectedFileName,
+                        systemImage: "doc.text"
+                    )
+                    .font(.headline)
+                    .lineLimit(2)
 
                     HStack(spacing: 16) {
-                        statistic(value: "\(result.items.count)", label: "Records")
-                        statistic(value: "\(movieCount)", label: "Movies")
-                        statistic(value: "\(showCount)", label: "TV Shows")
-                        statistic(value: "\(result.missingSeasons.count)", label: "Missing")
+                        statistic(
+                            value: "\(result.items.count)",
+                            label: "Records"
+                        )
+
+                        statistic(
+                            value: "\(movieCount)",
+                            label: "Movies"
+                        )
+
+                        statistic(
+                            value: "\(showCount)",
+                            label: "TV Shows"
+                        )
+
+                        statistic(
+                            value: "\(result.missingSeasons.count)",
+                            label: "Missing"
+                        )
                     }
 
                     if warningCount > 0 || errorCount > 0 {
                         Label(
                             "\(warningCount) warnings · \(errorCount) errors",
-                            systemImage: errorCount > 0 ? "exclamationmark.octagon" : "exclamationmark.triangle"
+                            systemImage: errorCount > 0
+                                ? "exclamationmark.octagon"
+                                : "exclamationmark.triangle"
                         )
                         .font(.subheadline)
-                        .foregroundStyle(errorCount > 0 ? .red : .orange)
+                        .foregroundStyle(
+                            errorCount > 0 ? .red : .orange
+                        )
                     } else {
-                        Label("No parser issues reported", systemImage: "checkmark.circle")
-                            .font(.subheadline)
-                            .foregroundStyle(.green)
+                        Label(
+                            "No parser issues reported",
+                            systemImage: "checkmark.circle"
+                        )
+                        .font(.subheadline)
+                        .foregroundStyle(.green)
                     }
 
                     if didImport {
-                        Label("Imported", systemImage: "checkmark.circle.fill")
-                            .foregroundStyle(.green)
-                            .font(.subheadline.weight(.semibold))
+                        Label(
+                            "Imported",
+                            systemImage: "checkmark.circle.fill"
+                        )
+                        .foregroundStyle(.green)
+                        .font(.subheadline.weight(.semibold))
                     }
                 }
                 .padding(.vertical, 4)
@@ -231,14 +301,24 @@ struct VideoLibraryImportPreviewScreen: View {
 
             if !result.issues.isEmpty {
                 Section("Parser Issues") {
-                    ForEach(Array(result.issues.enumerated()), id: \.offset) { _, issue in
+                    ForEach(
+                        Array(result.issues.enumerated()),
+                        id: \.offset
+                    ) { _, issue in
+
                         VStack(alignment: .leading, spacing: 4) {
                             HStack {
-                                Image(systemName: issueSymbol(issue.severity))
+                                Image(
+                                    systemName: issueSymbol(issue.severity)
+                                )
+
                                 Text(issue.message)
                                     .font(.subheadline.weight(.medium))
                             }
-                            .foregroundStyle(issueColor(issue.severity))
+                            .foregroundStyle(
+                                issueColor(issue.severity)
+                            )
+
                             if !issue.sourceLine.isEmpty {
                                 Text(issue.sourceLine)
                                     .font(.caption.monospaced())
@@ -251,8 +331,14 @@ struct VideoLibraryImportPreviewScreen: View {
             }
 
             if !result.ignoredParagraphs.isEmpty {
-                Section("Unparsed Source Text (\(result.ignoredParagraphs.count))") {
-                    ForEach(Array(result.ignoredParagraphs.enumerated()), id: \.offset) { _, line in
+                Section(
+                    "Unparsed Source Text (\(result.ignoredParagraphs.count))"
+                ) {
+                    ForEach(
+                        Array(result.ignoredParagraphs.enumerated()),
+                        id: \.offset
+                    ) { _, line in
+
                         Text(line)
                             .font(.caption.monospaced())
                             .textSelection(.enabled)
@@ -261,19 +347,30 @@ struct VideoLibraryImportPreviewScreen: View {
             }
 
             if !result.missingSeasons.isEmpty {
-                Section("Missing Seasons (\(result.missingSeasons.count))") {
-                    ForEach(Array(result.missingSeasons.enumerated()), id: \.offset) { _, missing in
+                Section(
+                    "Missing Seasons (\(result.missingSeasons.count))"
+                ) {
+                    ForEach(
+                        Array(result.missingSeasons.enumerated()),
+                        id: \.offset
+                    ) { _, missing in
+
                         VStack(alignment: .leading, spacing: 3) {
                             Text(missing.showTitle)
                                 .font(.subheadline.weight(.medium))
+
                             Text(
                                 "Season\(missing.seasonNumbers.count == 1 ? "" : "s"): \(missing.seasonNumbers.map(String.init).joined(separator: ", "))"
                             )
                             .font(.caption)
                             .foregroundStyle(.secondary)
+
                             if let note = missing.note {
-                                Text(note).font(.caption).foregroundStyle(.secondary)
+                                Text(note)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
                             }
+
                             Text(missing.sourceLine)
                                 .font(.caption2.monospaced())
                                 .foregroundStyle(.tertiary)
@@ -293,43 +390,74 @@ struct VideoLibraryImportPreviewScreen: View {
                 if visibleItems.isEmpty {
                     ContentUnavailableView.search(text: searchText)
                 } else {
-                    ForEach(Array(visibleItems.enumerated()), id: \.offset) { _, item in
+                    ForEach(
+                        Array(visibleItems.enumerated()),
+                        id: \.offset
+                    ) { _, item in
+
                         ParsedVideoItemRow(item: item)
                     }
                 }
+
             } header: {
                 Text("Library Records (\(visibleItems.count))")
             }
         }
-        .searchable(text: $searchText, prompt: "Search titles, seasons, notes")
+        .searchable(
+            text: $searchText,
+            prompt: "Search titles, seasons, notes"
+        )
     }
 
-    private func statistic(value: String, label: String) -> some View {
+    // MARK: - Statistics
+
+    private func statistic(
+        value: String,
+        label: String
+    ) -> some View {
+
         VStack(alignment: .leading, spacing: 2) {
-            Text(value).font(.title3.weight(.semibold)).monospacedDigit()
-            Text(label).font(.caption).foregroundStyle(.secondary)
+            Text(value)
+                .font(.title3.weight(.semibold))
+                .monospacedDigit()
+
+            Text(label)
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    // MARK: - Download and Parse
+
     private func downloadAndParseDocument() async {
+
         guard !isDownloading else { return }
+
         isDownloading = true
         hasAttemptedDownload = true
         parseResult = nil
         didImport = false
-        defer { isDownloading = false }
+
+        defer {
+            isDownloading = false
+        }
 
         do {
-            // downloadDocument is the adapter around the app's existing Dropbox
-            // downloadFile function. The returned bytes are parsed in memory.
+            // Download the document from Dropbox.
             let docxData = try await downloadDocument()
+
             guard !docxData.isEmpty else {
                 throw DOCXDownloadError.emptyFile
             }
 
-            let paragraphs = try DOCXReader.paragraphs(from: docxData)
+            // Extract paragraphs and parse the document.
+            let paragraphs = try DOCXReader.paragraphs(
+                from: docxData
+            )
+
             let parsed = VideoLibraryParser().parse(paragraphs)
+
             parseResult = parsed
             searchText = ""
             selectedFilter = .all
@@ -339,61 +467,128 @@ struct VideoLibraryImportPreviewScreen: View {
                     "The document was downloaded, but no library records were recognized. Check that it contains the expected MISSING and DVD sections."
                 )
             }
+
         } catch {
-            showError("Could not download or read Video - DVD.docx from Dropbox: \(error.localizedDescription)")
+            showError(
+                "Could not download or read Video - DVD.docx from Dropbox: \(error.localizedDescription)"
+            )
         }
     }
 
+    // MARK: - Download Errors
+
     private enum DOCXDownloadError: LocalizedError {
+
         case emptyFile
+
         var errorDescription: String? {
             "Dropbox returned an empty document."
         }
     }
 
-    private func importParsedLibrary() {
-        guard let parseResult else { return }
+    // MARK: - Import
+
+    private func performImport() {
+
+        guard let parseResult else {
+            return
+        }
+
         do {
-            try VideoLibraryImporter.importResult(parseResult, into: modelContext)
+            // Delete the existing collection.
+            try VideoStore().deleteCollection(in: modelContext)
+
+            // Import the newly parsed records.
+            try VideoLibraryImporter.importResult(
+                parseResult,
+                into: modelContext
+            )
+
+            // Persist the imported records.
+            try modelContext.save()
+
+            // Mark the import as successful.
             didImport = true
+
+            // Notify VideosApp that it is safe to save the
+            // Dropbox revision.
+            onImportComplete()
+
         } catch {
-            showError("The library could not be saved: \(error.localizedDescription)")
+            // Roll back unsaved changes if the import fails.
+            modelContext.rollback()
+
+            showError(
+                "The library could not be saved: \(error.localizedDescription)"
+            )
         }
     }
 
+    // MARK: - Error Handling
+
     private func showError(_ message: String) {
+
         errorMessage = message
         isShowingError = true
     }
 
-    private func issueSymbol(_ severity: VideoParseIssue.Severity) -> String {
+    // MARK: - Parser Issue Presentation
+
+    private func issueSymbol(
+        _ severity: VideoParseIssue.Severity
+    ) -> String {
+
         switch severity {
-        case .warning: return "exclamationmark.triangle.fill"
-        case .error: return "xmark.octagon.fill"
+        case .warning:
+            return "exclamationmark.triangle.fill"
+
+        case .error:
+            return "xmark.octagon.fill"
         }
     }
 
-    private func issueColor(_ severity: VideoParseIssue.Severity) -> Color {
+    private func issueColor(
+        _ severity: VideoParseIssue.Severity
+    ) -> Color {
+
         switch severity {
-        case .warning: return .orange
-        case .error: return .red
+        case .warning:
+            return .orange
+
+        case .error:
+            return .red
         }
     }
 }
 
+// MARK: - Parsed Video Item Row
+
 private struct ParsedVideoItemRow: View {
+
     let item: ParsedVideoItem
+
     @State private var isExpanded = false
 
     var body: some View {
+
         DisclosureGroup(isExpanded: $isExpanded) {
+
             VStack(alignment: .leading, spacing: 8) {
+
                 if !item.seasons.isEmpty {
-                    ForEach(item.seasons.sorted(by: { $0.number < $1.number }), id: \.number) { season in
+                    ForEach(
+                        item.seasons.sorted(by: {
+                            $0.number < $1.number
+                        }),
+                        id: \.number
+                    ) { season in
+
                         HStack(alignment: .top) {
                             Text("Season \(season.number)")
                                 .font(.subheadline)
+
                             Spacer()
+
                             if let count = season.knownDiscCount {
                                 Text("\(count) discs")
                                     .font(.caption)
@@ -404,13 +599,21 @@ private struct ParsedVideoItemRow: View {
                                     .foregroundStyle(.tertiary)
                             }
                         }
+
                         if !season.formats.isEmpty {
-                            Text(season.formats.map(\.rawValue).sorted().joined(separator: ", "))
+                            Text(
+                                season.formats.map(\.rawValue)
+                                    .sorted()
+                                    .joined(separator: ", ")
+                            )
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        }
+
+                        ForEach(season.notes, id: \.self) { note in
+                            Text(note)
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
-                        }
-                        ForEach(season.notes, id: \.self) { note in
-                            Text(note).font(.caption).foregroundStyle(.secondary)
                         }
                     }
                 }
@@ -434,25 +637,46 @@ private struct ParsedVideoItemRow: View {
                 }
 
                 if !item.sourceLines.isEmpty {
-                    Text("Source: \(item.sourceLines.joined(separator: " "))")
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
-                        .textSelection(.enabled)
+                    Text(
+                        "Source: \(item.sourceLines.joined(separator: " "))"
+                    )
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+                    .textSelection(.enabled)
                 }
             }
             .padding(.vertical, 6)
+
         } label: {
+
             VStack(alignment: .leading, spacing: 4) {
+
                 Text(item.title)
                     .font(.body.weight(.medium))
+
                 HStack(spacing: 6) {
+
                     Text(item.type == .movie ? "Movie" : "TV Show")
-                    if item.isCompleteSeries { Text("Complete series") }
-                    if !item.formats.isEmpty {
-                        Text(item.formats.map(\.rawValue).sorted().joined(separator: ", "))
+
+                    if item.isCompleteSeries {
+                        Text("Complete series")
                     }
-                    if let count = item.discCount { Text("\(count) discs") }
-                    if item.copies > 1 { Text("×\(item.copies)") }
+
+                    if !item.formats.isEmpty {
+                        Text(
+                            item.formats.map(\.rawValue)
+                                .sorted()
+                                .joined(separator: ", ")
+                        )
+                    }
+
+                    if let count = item.discCount {
+                        Text("\(count) discs")
+                    }
+
+                    if item.copies > 1 {
+                        Text("×\(item.copies)")
+                    }
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)
