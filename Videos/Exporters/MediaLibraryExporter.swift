@@ -42,7 +42,6 @@ struct MediaLibraryExporter {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [
             .prettyPrinted,
-            .sortedKeys,
             .withoutEscapingSlashes
         ]
         encoder.dateEncodingStrategy = .iso8601
