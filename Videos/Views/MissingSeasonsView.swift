@@ -91,21 +91,10 @@ struct MissingSeasonsView: View {
                 )
             }
             .navigationTitle("Missing Seasons")
-            .task(id: searchText) {
-                if searchText.isEmpty {
-                    debouncedSearchText = ""
-                    return
-                }
-                
-                do {
-                    try await Task.sleep(for: .milliseconds(200))
-                } catch {
-                    return
-                }
-                
-                debouncedSearchText = searchText
-            }
-            .autoDismissKeyboard(watching: searchText)
+            .debouncedSearch(
+                text: searchText,
+                debouncedText: $debouncedSearchText
+            )
         }
     }
 

@@ -13,14 +13,17 @@ struct LibraryListView: View {
     @Environment(\.modelContext) private var modelContext
 
     @State private var searchText = ""
+    @State private var debouncedSearchText = ""
     @State private var showingAddSheet = false
 
     private var filteredItems: [MediaItem] {
-        guard !searchText.trimmingCharacters(in: .whitespaces).isEmpty else {
+        let query = debouncedSearchText.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        guard !query.trimmingCharacters(in: .whitespaces).isEmpty else {
             return mediaItems
         }
 
-        return mediaItems.filter { $0.title.localizedStandardContains(searchText) }
+        return mediaItems.filter { $0.title.localizedStandardContains(query) }
     }
 
     var body: some View {
@@ -35,7 +38,10 @@ struct LibraryListView: View {
             }
             .navigationTitle("Videos")
             .searchable(text: $searchText, prompt: "Search titles")
-            .autoDismissKeyboard(watching: searchText)
+            .debouncedSearch(
+                text: searchText,
+                debouncedText: $debouncedSearchText
+            )
             .overlay {
                 if mediaItems.isEmpty {
                     ContentUnavailableView(
@@ -44,7 +50,7 @@ struct LibraryListView: View {
                         description: Text("Tap the + button to add your first movie or TV show.")
                     )
                 } else if filteredItems.isEmpty {
-                    ContentUnavailableView.search(text: searchText)
+                    ContentUnavailableView.search(text: debouncedSearchText)
                 }
             }
             .navigationDestination(for: MediaItem.self) { item in

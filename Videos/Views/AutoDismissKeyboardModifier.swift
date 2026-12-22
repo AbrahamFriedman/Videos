@@ -1,5 +1,5 @@
 //
-//  AutoDismissKeyboard.swift
+//  AutoDismissKeyboardModifier.swift
 //  Videos
 //
 //  Created by Abraham Friedman on 12/21/26.
@@ -8,10 +8,27 @@
 import SwiftUI
 import UIKit
 
+// Examples:
+//
+//    NavigationStack {
+//        List {
+//            // ...
+//        }
+//        .navigationTitle("My Collection")
+//        .searchable(text: $searchText, prompt: "Search titles")
+//        .autoDismissKeyboard(watching: searchText)
+//    }
+//
+//    NavigationStack {
+//        Form {
+//            // ...
+//        }
+//        .autoDismissKeyboard(watching: "\(title)\(notes)")
+//    }
 struct AutoDismissKeyboardModifier<Trigger: Equatable>: ViewModifier {
     let trigger: Trigger
     let delay: Duration
-
+    
     func body(content: Content) -> some View {
         content
             .task(id: trigger) {
@@ -23,7 +40,7 @@ struct AutoDismissKeyboardModifier<Trigger: Equatable>: ViewModifier {
                 }
             }
     }
-
+    
     private func dismissKeyboard() {
         UIApplication.shared.sendAction(
             #selector(UIResponder.resignFirstResponder),
