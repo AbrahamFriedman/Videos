@@ -62,7 +62,8 @@ struct SignInView: View {
             .padding(.horizontal)
             .disabled(isLoading)
 
-            Button("Reset Credentials", role: .destructive) {
+            Button("Sign Out", role: .destructive) {
+                errorMessage = nil
                 authManager.signOut()
             }
             .font(.footnote)

@@ -28,7 +28,7 @@ struct SettingsView: View {
             .onAppear {
                 draftDropboxPath = dropboxPath
             }
-            .formStyle(.grouped)  //?
+            .formStyle(.grouped)
             .navigationTitle("Settings")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -39,6 +39,7 @@ struct SettingsView: View {
                         dropboxPath = draftDropboxPath
                         dismiss()
                     }
+                    .disabled(draftDropboxPath.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
         }

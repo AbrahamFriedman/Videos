@@ -4,6 +4,10 @@
 //
 //  Created by Abraham Friedman on 11/28/26.
 //
+//
+//  DropboxAuthManager.swift
+//  Videos
+//
 
 import AuthenticationServices
 import CryptoKit
@@ -11,7 +15,6 @@ import Foundation
 import UIKit
 
 enum DropboxError: LocalizedError {
-    case missingCredentials
     case unableToSaveCredentials
     case invalidURL
     case invallidResponse
@@ -23,10 +26,8 @@ enum DropboxError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .missingCredentials:
-            return "App Key or Redirect URI is missing."
         case .unableToSaveCredentials:
-            return "Unable to save credentials in Keystore."
+            return "Unable to save tokens in Keychain."
         case .invalidURL:
             return "Invalid URL configuration."
         case .invallidResponse:
@@ -56,59 +57,36 @@ private struct TokenResponse: Decodable {
 final class DropboxAuthManager: NSObject,
     ASWebAuthenticationPresentationContextProviding
 {
-    var hasCredentials: Bool
     var isAuthenticated: Bool
 
     private var codeVerifier: String = ""
 
     override init() {
-        let key = KeychainHelper.shared.read(.appKey)
-        let uri = KeychainHelper.shared.read(.redirectURI)
         let refresh = KeychainHelper.shared.read(.refreshToken)
-
-        self.hasCredentials = !(key?.isEmpty ?? true) && !(uri?.isEmpty ?? true)
         self.isAuthenticated = !(refresh?.isEmpty ?? true)
         super.init()
     }
 
-    func saveCredentials(appKey: String, redirectURI: String) throws {
-        do {
-            try KeychainHelper.shared.save(
-                appKey.trimmingCharacters(in: .whitespacesAndNewlines),
-                for: .appKey
-            )
-            try KeychainHelper.shared.save(
-                redirectURI.trimmingCharacters(in: .whitespacesAndNewlines),
-                for: .redirectURI
-            )
-            hasCredentials = true
-        } catch {
-            throw DropboxError.unableToSaveCredentials
-        }
-
-    }
-
     func signOut() {
         KeychainHelper.shared.clearAll()
-        hasCredentials = false
         isAuthenticated = false
     }
 
     // MARK: - OAuth 2.0 PKCE Flow
 
     func startOAuthFlow() async throws {
-        guard let appKey = KeychainHelper.shared.read(.appKey),
-            let redirectURI = KeychainHelper.shared.read(.redirectURI),
-            let callbackScheme = URL(string: redirectURI)?.scheme
-        else {
-            throw DropboxError.missingCredentials
+        let appKey = AppSecrets.dropboxAppKey
+        let redirectURI = AppSecrets.dropboxRedirectURI
+
+        guard let callbackScheme = URL(string: redirectURI)?.scheme else {
+            throw DropboxError.invalidURL
         }
 
         codeVerifier = generateCodeVerifier()
         let codeChallenge = generateCodeChallenge(from: codeVerifier)
 
         var components = URLComponents(
-            string: "https://dropbox.com/oauth2/authorize"
+            string: "https://www.dropbox.com/oauth2/authorize"
         )!
         components.queryItems = [
             URLQueryItem(name: "client_id", value: appKey),
@@ -147,7 +125,6 @@ final class DropboxAuthManager: NSObject,
             }
             session.presentationContextProvider = self
             session.prefersEphemeralWebBrowserSession = false
-            print("AUTH URL: \(authURL.absoluteString)")
             session.start()
         }
 
@@ -202,12 +179,9 @@ final class DropboxAuthManager: NSObject,
 
         do {
             let tokenResponse = try JSONDecoder().decode(TokenResponse.self, from: data)
-
-            do {
-                try persistTokens(tokenResponse)
-            } catch {
-                throw DropboxError.unableToSaveCredentials
-            }
+            try persistTokens(tokenResponse)
+        } catch let error as DropboxError {
+            throw error
         } catch {
             let rawJSON = String(data: data, encoding: .utf8) ?? "Unreadable data"
             print("Token Decode Error: \(error)\nRaw Response: \(rawJSON)")
@@ -234,11 +208,7 @@ final class DropboxAuthManager: NSObject,
     }
 
     private func refreshAccessToken() async throws -> String {
-        guard let appKey = KeychainHelper.shared.read(.appKey),
-            let refreshToken = KeychainHelper.shared.read(.refreshToken)
-        else {
-            print("appKey = \(KeychainHelper.shared.read(KeychainKey.appKey) ?? "")")
-            print("refreshToken = \(KeychainHelper.shared.read(.refreshToken) ?? "")")
+        guard let refreshToken = KeychainHelper.shared.read(.refreshToken) else {
             isAuthenticated = false
             throw DropboxError.tokenRefreshFailed
         }
@@ -253,7 +223,7 @@ final class DropboxAuthManager: NSObject,
         let bodyParams = [
             "grant_type": "refresh_token",
             "refresh_token": refreshToken,
-            "client_id": appKey,
+            "client_id": AppSecrets.dropboxAppKey,
         ]
         request.httpBody = formURLEncode(bodyParams).data(using: .utf8)
 
@@ -270,11 +240,7 @@ final class DropboxAuthManager: NSObject,
             from: data
         )
 
-        do {
-            try persistTokens(tokenResponse)
-        } catch {
-            throw DropboxError.unableToSaveCredentials
-        }
+        try persistTokens(tokenResponse)
         return tokenResponse.access_token
     }
 
@@ -335,11 +301,6 @@ final class DropboxAuthManager: NSObject,
     func presentationAnchor(for session: ASWebAuthenticationSession)
         -> ASPresentationAnchor
     {
-        //        UIApplication.shared.connectedScenes
-        //            .compactMap { $0 as? UIWindowScene }
-        //            .flatMap { $0.windows }
-        //            .first { $0.isKeyWindow } ?? ASPresentationAnchor()
-
         let windowScene =
             UIApplication.shared.connectedScenes
             .compactMap { $0 as? UIWindowScene }
