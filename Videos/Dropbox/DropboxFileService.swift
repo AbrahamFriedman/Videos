@@ -21,6 +21,7 @@ final class DropboxFileService {
         
         var request = URLRequest(url: URL(string: "https://content.dropboxapi.com/2/files/download")!)
         request.httpMethod = "POST"
+        request.timeoutInterval = 30
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         
         // Ensure path starts with "/"
