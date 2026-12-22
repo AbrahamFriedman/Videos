@@ -35,6 +35,7 @@ struct LibraryListView: View {
             }
             .navigationTitle("Videos")
             .searchable(text: $searchText, prompt: "Search titles")
+            .autoDismissKeyboard(watching: searchText)
             .overlay {
                 if mediaItems.isEmpty {
                     ContentUnavailableView(

@@ -59,6 +59,7 @@ struct AddMediaView: View {
                         .lineLimit(2...5)
                 }
             }
+            .autoDismissKeyboard(watching: "\(title)\(notes)")
             .navigationTitle("Add to Collection")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

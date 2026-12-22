@@ -105,6 +105,7 @@ struct MissingSeasonsView: View {
                 
                 debouncedSearchText = searchText
             }
+            .autoDismissKeyboard(watching: searchText)
         }
     }
 
