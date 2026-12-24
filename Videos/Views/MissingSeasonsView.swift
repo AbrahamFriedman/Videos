@@ -17,7 +17,7 @@ struct MissingSeasonsView: View {
     @State private var searchText = ""
     @State private var debouncedSearchText = ""
     @State private var totalItemCount: Int?
-    
+
     private var tvShowCount: Int {
         mediaItems.filter { $0.type == .tvShow }.count
     }
@@ -29,7 +29,7 @@ struct MissingSeasonsView: View {
 
             // Only TV shows with missing seasons.
             guard item.type == .tvShow,
-                  !item.missingSeasonNumbers.isEmpty
+                !item.missingSeasonNumbers.isEmpty
             else {
                 return false
             }
@@ -52,7 +52,6 @@ struct MissingSeasonsView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                
                 // Count displayed above the list.
                 HStack {
                     headerText
@@ -60,29 +59,34 @@ struct MissingSeasonsView: View {
                 }
                 .padding(.horizontal)
                 .padding(.vertical, 10)
-                
+                .background(Color.orange.opacity(0.40))
+
                 List {
                     ForEach(matchingShows, id: \.persistentModelID) { item in
                         HStack {
                             Text(item.title)
                                 .font(.body)
-                            
+
                             Spacer()
-                            
-                            Text("Missing: \(item.missingSeasonNumbers.sorted().map(String.init).joined(separator: ", "))")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                                .monospacedDigit()
+
+                            Text(
+                                "Missing: \(item.missingSeasonNumbers.sorted().map(String.init).joined(separator: ", "))"
+                            )
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
                         }
                         .padding(.vertical, 1)
                     }
-                    
+                    .listRowBackground(Color.orange.opacity(0.08))
+
                     if matchingShows.isEmpty {
                         ContentUnavailableView.search(
                             text: debouncedSearchText
                         )
                     }
                 }
+                .background(Color.orange.opacity(0.06))  // Outer list background
                 .listStyle(.plain)
                 .searchable(
                     text: $searchText,
@@ -90,13 +94,13 @@ struct MissingSeasonsView: View {
                     prompt: "Search TV shows"
                 )
             }
-            .navigationTitle("") // Needed but set to blank to not get a duplicate
+            .navigationTitle("")  // Needed but set to blank to not get a duplicate
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     Text("Missing Seasons")
                         .font(.title.bold())
-                        .foregroundStyle(.white) // Title color
+                        .foregroundStyle(.white)  // Title color
                 }
             }
             .toolbarBackground(.orange, for: .navigationBar)
@@ -111,21 +115,14 @@ struct MissingSeasonsView: View {
     // MARK: - Header
 
     private var headerText: some View {
-        Group {
-            if matchingShows.count > 0 {
-                Text("Showing \(matchingShows.count.formatted()) of \(tvShowCount.formatted()) videos")
-            } else {
-                Text("\(tvShowCount.formatted()) videos")
-            }
-        }
-        .font(.subheadline)
-        .foregroundStyle(.secondary)
+        Text("Showing \(matchingShows.count.formatted()) of \(tvShowCount.formatted()) TV shows")
+            .font(.subheadline.weight(.medium))
+            .foregroundStyle(.primary.opacity(0.8))
     }
+
 }
 
 #Preview {
-    NavigationStack {
-        MissingSeasonsView()
-    }
-    .modelContainer(PreviewData.container)
+    MissingSeasonsView()
+        .modelContainer(PreviewData.container)
 }

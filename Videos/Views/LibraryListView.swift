@@ -28,13 +28,26 @@ struct LibraryListView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                ForEach(filteredItems) { item in
-                    NavigationLink(value: item) {
-                        MediaRowView(item: item)
-                    }
+            VStack(spacing: 0) {
+                // Count displayed above the list.
+                HStack {
+                    headerText
+                    Spacer()
                 }
-                .onDelete(perform: deleteItems)
+                .padding(.horizontal)
+                .padding(.vertical, 10)
+                .background(Color.green.opacity(0.40))
+                
+                List {
+                    ForEach(filteredItems) { item in
+                        NavigationLink(value: item) {
+                            MediaRowView(item: item)
+                        }
+                    }
+                    .onDelete(perform: deleteItems)
+                    .listRowBackground(Color.green.opacity(0.08))
+                }
+                .listStyle(.plain)
             }
             .navigationTitle("") // Needed but set to blank to not get a duplicate
             .navigationBarTitleDisplayMode(.inline)
@@ -78,7 +91,17 @@ struct LibraryListView: View {
             }
         }
     }
+    
+    // MARK: - Header
 
+    private var headerText: some View {
+        Text("Showing \(filteredItems.count.formatted()) of \(mediaItems.count.formatted()) Videos")
+            .font(.subheadline.weight(.medium))
+            .foregroundStyle(.primary.opacity(0.8))
+    }
+
+        // MARK - Delete Item
+    
     private func deleteItems(at offsets: IndexSet) {
         for index in offsets {
             let itemToDelete = filteredItems[index]
@@ -116,8 +139,7 @@ struct MediaRowView: View {
                 if item.type == .tvShow && !item.isCompleteSeries {
                     Text(missingSeasonSummary)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .foregroundStyle(item.isCompleteSeries ? .green : (item.missingSeasonNumbers.isEmpty ? .orange : .red))
+                        .foregroundStyle((item.missingSeasonNumbers.isEmpty ? .orange : .red))
                 }
             }
 
