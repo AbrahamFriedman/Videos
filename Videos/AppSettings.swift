@@ -24,6 +24,23 @@ struct DropboxPath {
     }
 }
 
+// MARK - dropboxExportPath
+
+@propertyWrapper
+struct DropboxExportPath {
+    @AppStorage("dropboxExportPath")
+    private var value: String = "/Videos and DVDs.json"
+
+    var wrappedValue: String {
+        get { value }
+        nonmutating set { value = newValue }
+    }
+
+    var projectedValue: Binding<String> {
+        $value
+    }
+}
+
 // MARK - savedRevision
 
 @propertyWrapper

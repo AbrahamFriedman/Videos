@@ -90,7 +90,17 @@ struct MissingSeasonsView: View {
                     prompt: "Search TV shows"
                 )
             }
-            .navigationTitle("Missing Seasons")
+            .navigationTitle("") // Needed but set to blank to not get a duplicate
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text("Missing Seasons")
+                        .font(.title.bold())
+                        .foregroundStyle(.white) // Title color
+                }
+            }
+            .toolbarBackground(.orange, for: .navigationBar)
+            .toolbarBackgroundVisibility(.visible, for: .navigationBar)
             .debouncedSearch(
                 text: searchText,
                 debouncedText: $debouncedSearchText

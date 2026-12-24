@@ -36,7 +36,17 @@ struct LibraryListView: View {
                 }
                 .onDelete(perform: deleteItems)
             }
-            .navigationTitle("Videos")
+            .navigationTitle("") // Needed but set to blank to not get a duplicate
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text("Video Library")
+                        .font(.title.bold())
+                        .foregroundStyle(.white) // Title color
+                }
+            }
+            .toolbarBackground(.green, for: .navigationBar)
+            .toolbarBackgroundVisibility(.visible, for: .navigationBar)
             .searchable(text: $searchText, prompt: "Search titles")
             .debouncedSearch(
                 text: searchText,

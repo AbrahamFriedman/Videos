@@ -8,16 +8,15 @@
 
 import Foundation
 import SwiftData
+import SwiftUI
 
 @MainActor
 struct MediaLibraryExporter {
-
     static func exportLibrary(
         from modelContext: ModelContext,
         dropboxFileService: DropboxFileService,
         dropboxPath: String
     ) async throws {
-
         // Fetch all media items.
         let descriptor = FetchDescriptor<MediaItem>()
 

@@ -18,7 +18,6 @@ import SwiftUI
 
 @MainActor
 struct VideoLibraryImportPreviewScreen: View {
-
     @Environment(\.modelContext) private var modelContext
 
     /// Adapt the existing Dropbox function to this no-argument async closure.
