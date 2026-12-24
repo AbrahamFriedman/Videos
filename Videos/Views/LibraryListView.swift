@@ -135,13 +135,13 @@ struct MediaRowView: View {
 
                 if item.type == .tvShow && !item.isCompleteSeries {
                     Text(ownedSeasonSummary)
-                        .font(.caption)
+                        .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
 
                 if item.type == .tvShow && !item.isCompleteSeries {
                     Text(missingSeasonSummary)
-                        .font(.caption)
+                        .font(.subheadline)
                         .foregroundStyle((item.missingSeasonNumbers.isEmpty ? .orange : .red))
                 }
             }
