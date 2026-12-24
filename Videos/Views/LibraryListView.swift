@@ -60,7 +60,10 @@ struct LibraryListView: View {
             }
             .toolbarBackground(.green, for: .navigationBar)
             .toolbarBackgroundVisibility(.visible, for: .navigationBar)
-            .searchable(text: $searchText, prompt: "Search titles")
+            .searchable(
+                text: $searchText,
+                placement: .navigationBarDrawer(displayMode: .always),
+                prompt: "Search titles")
             .debouncedSearch(
                 text: searchText,
                 debouncedText: $debouncedSearchText
