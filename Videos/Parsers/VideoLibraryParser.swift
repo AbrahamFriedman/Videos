@@ -120,12 +120,27 @@ public enum ParsedVideoFormat: String, CaseIterable, Sendable {
     case dvd, dvdR, bluRay, bluRay3D, uhdBluRay, video
 }
 
+public struct ParsedEpisode: Sendable {
+    public var episodeNumber: Int
+    public var title: String
+    public var missing: Bool
+    public var sourceLine: String
+}
+
 public struct ParsedSeason: Sendable {
     public var number: Int
-    /// A count is set only when the source assigns a disc count to this season alone.
+
+    /// Disc count assigned specifically to this season.
     public var knownDiscCount: Int?
+
     public var formats: Set<ParsedVideoFormat>
     public var notes: [String]
+
+    /// True when a season heading exists in the source.
+    public var isOwned: Bool
+
+    /// All episodes listed for this season.
+    public var episodes: [ParsedEpisode]
 }
 
 public struct ParsedVideoItem: Sendable {
@@ -207,11 +222,19 @@ public struct VideoLibraryParser {
                 index += 1
             }
 
-            if let item = parseDVDEntry(logical, sourceLines: source) {
+            if let episodeItem = parseEpisodeEntry(logical, sourceLines: source) {
+                result.items.append(episodeItem)
+
+            } else if let item = parseDVDEntry(logical, sourceLines: source) {
                 result.items.append(item)
+
             } else {
                 result.ignoredParagraphs.append(logical)
-                result.issues.append(.init(severity: .warning, message: "Entry retained as unparsed text.", sourceLine: logical))
+                result.issues.append(.init(
+                    severity: .warning,
+                    message: "Entry retained as unparsed text.",
+                    sourceLine: logical
+                ))
             }
             index += 1
         }
@@ -229,6 +252,22 @@ public struct VideoLibraryParser {
                 )).sorted()
             }
         }
+        
+        // Seasons without an ownership heading are missing seasons
+        // when they contain episode information.
+
+        for itemIndex in result.items.indices {
+
+            let inferredMissingSeasons = result.items[itemIndex].seasons
+                .filter { !$0.isOwned && !$0.episodes.isEmpty }
+                .map(\.number)
+
+            result.items[itemIndex].missingSeasonNumbers = Array(Set(
+                result.items[itemIndex].missingSeasonNumbers +
+                inferredMissingSeasons
+            )).sorted()
+        }
+        
         _ = dvdParagraphs // Retain the formatting-aware paragraph stream for future title-heading rules.
         return result
     }
@@ -266,14 +305,50 @@ public struct VideoLibraryParser {
             }
 
             for incomingSeason in incoming.seasons {
-                if let seasonIndex = existing.seasons.firstIndex(where: { $0.number == incomingSeason.number }) {
-                    existing.seasons[seasonIndex].formats.formUnion(incomingSeason.formats)
+                if let seasonIndex = existing.seasons.firstIndex(
+                    where: { $0.number == incomingSeason.number }
+                ) {
+                    existing.seasons[seasonIndex].formats.formUnion(
+                        incomingSeason.formats
+                    )
+
                     if existing.seasons[seasonIndex].knownDiscCount == nil {
-                        existing.seasons[seasonIndex].knownDiscCount = incomingSeason.knownDiscCount
+                        existing.seasons[seasonIndex].knownDiscCount =
+                            incomingSeason.knownDiscCount
                     }
+
                     existing.seasons[seasonIndex].notes = Array(Set(
-                        existing.seasons[seasonIndex].notes + incomingSeason.notes
+                        existing.seasons[seasonIndex].notes +
+                        incomingSeason.notes
                     )).sorted()
+
+                    // A season heading establishes ownership.
+                    existing.seasons[seasonIndex].isOwned =
+                        existing.seasons[seasonIndex].isOwned ||
+                        incomingSeason.isOwned
+
+                    // Merge episodes without duplicating episode numbers.
+                    for incomingEpisode in incomingSeason.episodes {
+
+                        if let episodeIndex = existing.seasons[seasonIndex]
+                            .episodes.firstIndex(where: {
+                                $0.episodeNumber == incomingEpisode.episodeNumber
+                            }) {
+
+                            existing.seasons[seasonIndex].episodes[episodeIndex] =
+                                incomingEpisode
+
+                        } else {
+                            existing.seasons[seasonIndex].episodes.append(
+                                incomingEpisode
+                            )
+                        }
+                    }
+
+                    existing.seasons[seasonIndex].episodes.sort {
+                        $0.episodeNumber < $1.episodeNumber
+                    }
+
                 } else {
                     existing.seasons.append(incomingSeason)
                 }
@@ -294,6 +369,60 @@ public struct VideoLibraryParser {
         return MissingSeasonRecord(showTitle: title.trimmingCharacters(in: .whitespaces),
                                    seasonNumbers: numbers, note: groups.count > 3 ? groups[3] : nil,
                                    sourceLine: line)
+    }
+    
+    private func parseEpisodeEntry(_ raw: String, sourceLines: [String]) -> ParsedVideoItem? {
+        let line = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        let pattern = #"(?i)^(.+?)\s+-\s+Season\s+(\d+)\s+-\s+Episode\s+(\d+)\s*:\s*(.*?)\s*(?:\(\s*MISSING\s*\))?$"#
+
+        guard let groups = captureGroups(pattern, in: line),
+              groups.count > 4,
+              let showTitle = groups[1],
+              let seasonText = groups[2],
+              let episodeText = groups[3],
+              let episodeTitle = groups[4],
+              let seasonNumber = Int(seasonText),
+              let episodeNumber = Int(episodeText)
+        else {
+            return nil
+        }
+
+        let title = showTitle.trimmingCharacters(in: .whitespaces)
+
+        let missing = line.range(
+            of: #"\(\s*MISSING\s*\)\s*$"#,
+            options: [.regularExpression, .caseInsensitive]
+        ) != nil
+
+        let episode = ParsedEpisode(
+            episodeNumber: episodeNumber,
+            title: episodeTitle.trimmingCharacters(in: .whitespaces),
+            missing: missing,
+            sourceLine: line
+        )
+
+        let season = ParsedSeason(
+            number: seasonNumber,
+            knownDiscCount: nil,
+            formats: [],
+            notes: [],
+            isOwned: false,
+            episodes: [episode]
+        )
+
+        return ParsedVideoItem(
+            title: title,
+            type: .tvShow,
+            formats: [],
+            discCount: nil,
+            copies: 1,
+            isCompleteSeries: false,
+            missingSeasonNumbers: [],
+            seasons: [season],
+            notes: [],
+            sourceLines: sourceLines
+        )
     }
 
     private func parseDVDEntry(_ raw: String, sourceLines: [String]) -> ParsedVideoItem? {
@@ -321,10 +450,16 @@ public struct VideoLibraryParser {
         guard !title.isEmpty else { return nil }
 
         var seasons: [ParsedSeason] = []
+
         for number in seasonMatches {
-            seasons.append(ParsedSeason(number: number,
-                                        knownDiscCount: seasonMatches.count == 1 ? discCount : nil,
-                                        formats: formats, notes: []))
+            seasons.append(ParsedSeason(
+                number: number,
+                knownDiscCount: seasonMatches.count == 1 ? discCount : nil,
+                formats: formats,
+                notes: [],
+                isOwned: true,
+                episodes: []
+            ))
         }
 
         var notes: [String] = []
@@ -479,15 +614,34 @@ public enum VideoLibraryImporter {
             
             // Preserve the season numbers that are owned.
             item.ownedSeasonNumbers = parsed.seasons
+                .filter(\.isOwned)
                 .map(\.number)
                 .sorted()
             
             for parsedSeason in parsed.seasons {
-                let season = Season(seasonNumber: parsedSeason.number,
-                                    formats: Set(parsedSeason.formats.compactMap(mapFormat)),
-                                    knownDiscCount: parsedSeason.knownDiscCount,
-                                    notes: parsedSeason.notes.joined(separator: "\n"))
+
+                let season = Season(
+                    seasonNumber: parsedSeason.number,
+                    formats: Set(parsedSeason.formats.compactMap(mapFormat)),
+                    knownDiscCount: parsedSeason.knownDiscCount,
+                    notes: parsedSeason.notes.joined(separator: "\n")
+                )
+
                 season.show = item
+
+                // Import all episodes, including missing episodes.
+                for parsedEpisode in parsedSeason.episodes {
+
+                    let episode = Episode(
+                        episodeNumber: parsedEpisode.episodeNumber,
+                        title: parsedEpisode.title,
+                        missing: parsedEpisode.missing
+                    )
+
+                    episode.season = season
+                    season.episodes.append(episode)
+                }
+
                 item.seasons.append(season)
             }
             context.insert(item)

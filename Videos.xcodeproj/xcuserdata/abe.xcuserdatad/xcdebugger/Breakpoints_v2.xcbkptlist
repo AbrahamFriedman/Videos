@@ -14,8 +14,8 @@
             filePath = "Videos/Parsers/VideoLibraryParser.swift"
             startingColumnNumber = "9223372036854775807"
             endingColumnNumber = "9223372036854775807"
-            startingLineNumber = "173"
-            endingLineNumber = "173"
+            startingLineNumber = "188"
+            endingLineNumber = "188"
             landmarkName = "parse(_:)"
             landmarkType = "7">
          </BreakpointContent>
