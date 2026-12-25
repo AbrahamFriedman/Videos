@@ -155,6 +155,7 @@ final class DropboxAuthManager: NSObject,
     ) async throws {
         var request = URLRequest(url: URL(string: "https://api.dropboxapi.com/oauth2/token")!)
         request.httpMethod = "POST"
+        request.timeoutInterval = 30
         request.setValue(
             "application/x-www-form-urlencoded",
             forHTTPHeaderField: "Content-Type"
@@ -215,6 +216,7 @@ final class DropboxAuthManager: NSObject,
 
         var request = URLRequest(url: URL(string: "https://api.dropboxapi.com/oauth2/token")!)
         request.httpMethod = "POST"
+        request.timeoutInterval = 30
         request.setValue(
             "application/x-www-form-urlencoded",
             forHTTPHeaderField: "Content-Type"

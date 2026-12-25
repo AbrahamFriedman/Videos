@@ -47,6 +47,7 @@ final class DropboxFileService {
         // Note: Uses "api.dropboxapi.com" instead of "content.dropboxapi.com"
         var request = URLRequest(url: URL(string: "https://api.dropboxapi.com/2/files/get_metadata")!)
         request.httpMethod = "POST"
+        request.timeoutInterval = 30
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         
@@ -77,6 +78,7 @@ final class DropboxFileService {
 
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
+        request.timeoutInterval = 30
 
         // Authorization
         request.setValue(
