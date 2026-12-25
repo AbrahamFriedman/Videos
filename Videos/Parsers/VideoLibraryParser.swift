@@ -269,6 +269,12 @@ public struct VideoLibraryParser {
             )).sorted()
         }
         
+        // Determine series completeness after all missing seasons have been identified.
+        for itemIndex in result.items.indices where result.items[itemIndex].type == .tvShow {
+            result.items[itemIndex].isCompleteSeries =
+                result.items[itemIndex].missingSeasonNumbers.isEmpty
+        }
+        
         _ = dvdParagraphs // Retain the formatting-aware paragraph stream for future title-heading rules.
         return result
     }
