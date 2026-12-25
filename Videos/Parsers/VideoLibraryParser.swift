@@ -238,6 +238,7 @@ public struct VideoLibraryParser {
             }
             index += 1
         }
+        
         // A TV show may occupy many source lines (one line per season). Collapse
         // those lines into one ParsedVideoItem before importing into SwiftData.
         result.items = mergeTVShowEntries(result.items)
@@ -335,8 +336,18 @@ public struct VideoLibraryParser {
                                 $0.episodeNumber == incomingEpisode.episodeNumber
                             }) {
 
+                            let existingEpisode =
+                                existing.seasons[seasonIndex].episodes[episodeIndex]
+
                             existing.seasons[seasonIndex].episodes[episodeIndex] =
-                                incomingEpisode
+                                ParsedEpisode(
+                                    episodeNumber: incomingEpisode.episodeNumber,
+                                    title: incomingEpisode.title.isEmpty
+                                        ? existingEpisode.title
+                                        : incomingEpisode.title,
+                                    missing: existingEpisode.missing || incomingEpisode.missing,
+                                    sourceLine: incomingEpisode.sourceLine
+                                )
 
                         } else {
                             existing.seasons[seasonIndex].episodes.append(
@@ -372,11 +383,32 @@ public struct VideoLibraryParser {
     }
     
     private func parseEpisodeEntry(_ raw: String, sourceLines: [String]) -> ParsedVideoItem? {
+
         let line = raw.trimmingCharacters(in: .whitespacesAndNewlines)
 
-        let pattern = #"(?i)^(.+?)\s+-\s+Season\s+(\d+)\s+-\s+Episode\s+(\d+)\s*:\s*(.*?)\s*(?:\(\s*MISSING\s*\))?$"#
+        // Detect and remove the optional (MISSING) marker first.
+        let missingPattern = #"\s*\(\s*MISSING\s*\)\s*$"#
 
-        guard let groups = captureGroups(pattern, in: line),
+        let missingRange = line.range(
+            of: missingPattern,
+            options: [.regularExpression, .caseInsensitive]
+        )
+
+        let missing = missingRange != nil
+
+        var episodeLine = line
+
+        if let missingRange {
+            episodeLine.removeSubrange(missingRange)
+            episodeLine = episodeLine.trimmingCharacters(
+                in: .whitespacesAndNewlines
+            )
+        }
+
+        // Parse the remaining episode entry.
+        let pattern = #"(?i)^(.+?)\s+-\s+Season\s+(\d+)\s+-\s+Episode\s+(\d+)\s*:\s*(.*?)\s*$"#
+
+        guard let groups = captureGroups(pattern, in: episodeLine),
               groups.count > 4,
               let showTitle = groups[1],
               let seasonText = groups[2],
@@ -387,13 +419,6 @@ public struct VideoLibraryParser {
         else {
             return nil
         }
-
-        let title = showTitle.trimmingCharacters(in: .whitespaces)
-
-        let missing = line.range(
-            of: #"\(\s*MISSING\s*\)\s*$"#,
-            options: [.regularExpression, .caseInsensitive]
-        ) != nil
 
         let episode = ParsedEpisode(
             episodeNumber: episodeNumber,
@@ -412,7 +437,7 @@ public struct VideoLibraryParser {
         )
 
         return ParsedVideoItem(
-            title: title,
+            title: showTitle.trimmingCharacters(in: .whitespaces),
             type: .tvShow,
             formats: [],
             discCount: nil,
@@ -424,7 +449,6 @@ public struct VideoLibraryParser {
             sourceLines: sourceLines
         )
     }
-
     private func parseDVDEntry(_ raw: String, sourceLines: [String]) -> ParsedVideoItem? {
         var text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return nil }
@@ -619,7 +643,6 @@ public enum VideoLibraryImporter {
                 .sorted()
             
             for parsedSeason in parsed.seasons {
-
                 let season = Season(
                     seasonNumber: parsedSeason.number,
                     formats: Set(parsedSeason.formats.compactMap(mapFormat)),
@@ -631,7 +654,6 @@ public enum VideoLibraryImporter {
 
                 // Import all episodes, including missing episodes.
                 for parsedEpisode in parsedSeason.episodes {
-
                     let episode = Episode(
                         episodeNumber: parsedEpisode.episodeNumber,
                         title: parsedEpisode.title,
@@ -641,7 +663,12 @@ public enum VideoLibraryImporter {
                     episode.season = season
                     season.episodes.append(episode)
                 }
-
+                
+                // Calculate from the parser's episode data.
+                season.isCompleteSeason = !parsedSeason.episodes.contains {
+                    $0.missing
+                }
+                
                 item.seasons.append(season)
             }
             context.insert(item)

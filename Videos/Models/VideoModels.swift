@@ -170,6 +170,7 @@ final class Season { // Or BoxSet / MediaItem
     var seasonNumber: Int
     var formats: Set<MediaFormat> = []
     var knownDiscCount: Int?
+    var isCompleteSeason: Bool = true
     var notes: String = ""
     var show: MediaItem?
     
@@ -198,6 +199,10 @@ final class Season { // Or BoxSet / MediaItem
 
     var displayName: String {
         "Season \(seasonNumber)"
+    }
+    
+    func updateCompleteness() {
+        isCompleteSeason = !episodes.contains { $0.missing }
     }
 }
 

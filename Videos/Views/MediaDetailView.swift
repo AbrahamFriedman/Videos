@@ -114,6 +114,12 @@ struct MediaDetailView: View {
                                 Spacer()
 
                                 FormatBadgeList(formats: season.formats, alignment: .trailing)
+                                
+                                if season.isCompleteSeason {
+                                    BadgeView(text: "COMPLETE", style: .good)
+                                } else {
+                                    BadgeView(text: "INCOMPLETE", style: .bad)
+                                }
                             }
                         }
                     }
