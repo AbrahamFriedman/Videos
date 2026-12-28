@@ -10,8 +10,12 @@ public struct DOCXParagraph: Sendable {
     public let isUnderlined: Bool
     public let leftIndentTwips: Int?
 
-    public init(text: String, isBold: Bool = false, isUnderlined: Bool = false,
-                leftIndentTwips: Int? = nil) {
+    public init(
+        text: String,
+        isBold: Bool = false,
+        isUnderlined: Bool = false,
+        leftIndentTwips: Int? = nil
+    ) {
         self.text = text
         self.isBold = isBold
         self.isUnderlined = isUnderlined
@@ -67,14 +71,23 @@ private final class WordDocumentDelegate: NSObject, XMLParserDelegate {
     private var currentRunBold = false
     private var currentRunUnderline = false
 
-    func parser(_ parser: XMLParser, didStartElement name: String, namespaceURI: String?,
-                qualifiedName qName: String?, attributes attributeDict: [String : String] = [:]) {
+    func parser(
+        _ parser: XMLParser,
+        didStartElement name: String,
+        namespaceURI: String?,
+        qualifiedName qName: String?,
+        attributes attributeDict: [String: String] = [:]
+    ) {
         switch name {
         case "w:p":
-            inParagraph = true; text = ""; paragraphBold = false
-            paragraphUnderline = false; paragraphIndent = nil
+            inParagraph = true
+            text = ""
+            paragraphBold = false
+            paragraphUnderline = false
+            paragraphIndent = nil
         case "w:r":
-            currentRunBold = false; currentRunUnderline = false
+            currentRunBold = false
+            currentRunUnderline = false
         case "w:b":
             currentRunBold = attributeDict["w:val"] != "0" && attributeDict["w:val"] != "false"
         case "w:u":
@@ -104,9 +117,14 @@ private final class WordDocumentDelegate: NSObject, XMLParserDelegate {
             let value = text.replacingOccurrences(of: "\u{00A0}", with: " ")
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             if !value.isEmpty {
-                paragraphs.append(DOCXParagraph(text: value, isBold: paragraphBold,
-                                                isUnderlined: paragraphUnderline,
-                                                leftIndentTwips: paragraphIndent))
+                paragraphs.append(
+                    DOCXParagraph(
+                        text: value,
+                        isBold: paragraphBold,
+                        isUnderlined: paragraphUnderline,
+                        leftIndentTwips: paragraphIndent
+                    )
+                )
             }
             inParagraph = false
         default: break
@@ -188,16 +206,22 @@ public struct VideoLibraryParser {
         var result = VideoLibraryParseResult(items: [], missingSeasons: [], issues: [], ignoredParagraphs: [])
         let cleaned = paragraphs.map { $0.text.replacingOccurrences(of: "\t", with: "    ") }
         guard let missingIndex = cleaned.firstIndex(where: { $0.caseInsensitiveCompare("MISSING") == .orderedSame }),
-              let dvdIndex = cleaned.firstIndex(where: { $0.caseInsensitiveCompare("DVD") == .orderedSame }),
-              dvdIndex > missingIndex else {
-            result.issues.append(.init(severity: .error, message: "Could not find the MISSING and DVD section headings.", sourceLine: ""))
+            let dvdIndex = cleaned.firstIndex(where: { $0.caseInsensitiveCompare("DVD") == .orderedSame }),
+            dvdIndex > missingIndex
+        else {
+            result.issues.append(
+                .init(severity: .error, message: "Could not find the MISSING and DVD section headings.", sourceLine: "")
+            )
             return result
         }
 
         for line in cleaned[(missingIndex + 1)..<dvdIndex] {
-            if let record = parseMissingLine(line) { result.missingSeasons.append(record) }
-            else if !line.trimmingCharacters(in: .whitespaces).isEmpty {
-                result.issues.append(.init(severity: .warning, message: "Could not interpret this MISSING entry.", sourceLine: line))
+            if let record = parseMissingLine(line) {
+                result.missingSeasons.append(record)
+            } else if !line.trimmingCharacters(in: .whitespaces).isEmpty {
+                result.issues.append(
+                    .init(severity: .warning, message: "Could not interpret this MISSING entry.", sourceLine: line)
+                )
             }
         }
 
@@ -206,7 +230,10 @@ public struct VideoLibraryParser {
         var index = 0
         while index < dvdLines.count {
             let line = dvdLines[index].trimmingCharacters(in: .whitespacesAndNewlines)
-            if line.isEmpty { index += 1; continue }
+            if line.isEmpty {
+                index += 1
+                continue
+            }
 
             // Word sometimes stores a wrapped title as a separate paragraph. Join only
             // obvious continuation paragraphs; do not merge ordinary next-title entries.
@@ -230,15 +257,17 @@ public struct VideoLibraryParser {
 
             } else {
                 result.ignoredParagraphs.append(logical)
-                result.issues.append(.init(
-                    severity: .warning,
-                    message: "Entry retained as unparsed text.",
-                    sourceLine: logical
-                ))
+                result.issues.append(
+                    .init(
+                        severity: .warning,
+                        message: "Entry retained as unparsed text.",
+                        sourceLine: logical
+                    )
+                )
             }
             index += 1
         }
-        
+
         // A TV show may occupy many source lines (one line per season). Collapse
         // those lines into one ParsedVideoItem before importing into SwiftData.
         result.items = mergeTVShowEntries(result.items)
@@ -246,14 +275,18 @@ public struct VideoLibraryParser {
         // Attach season gaps from the MISSING section to the single matching show.
         for record in result.missingSeasons {
             if let itemIndex = result.items.firstIndex(where: {
-                $0.type == .tvShow && $0.title.compare(record.showTitle, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+                $0.type == .tvShow
+                    && $0.title.compare(record.showTitle, options: [.caseInsensitive, .diacriticInsensitive])
+                        == .orderedSame
             }) {
-                result.items[itemIndex].missingSeasonNumbers = Array(Set(
-                    result.items[itemIndex].missingSeasonNumbers + record.seasonNumbers
-                )).sorted()
+                result.items[itemIndex].missingSeasonNumbers = Array(
+                    Set(
+                        result.items[itemIndex].missingSeasonNumbers + record.seasonNumbers
+                    )
+                ).sorted()
             }
         }
-        
+
         // Seasons without an ownership heading are missing seasons
         // when they contain episode information.
 
@@ -263,19 +296,20 @@ public struct VideoLibraryParser {
                 .filter { !$0.isOwned && !$0.episodes.isEmpty }
                 .map(\.number)
 
-            result.items[itemIndex].missingSeasonNumbers = Array(Set(
-                result.items[itemIndex].missingSeasonNumbers +
-                inferredMissingSeasons
-            )).sorted()
+            result.items[itemIndex].missingSeasonNumbers = Array(
+                Set(
+                    result.items[itemIndex].missingSeasonNumbers + inferredMissingSeasons
+                )
+            ).sorted()
         }
-        
+
         // Determine series completeness after all missing seasons have been identified.
         for itemIndex in result.items.indices where result.items[itemIndex].type == .tvShow {
             result.items[itemIndex].isCompleteSeries =
                 result.items[itemIndex].missingSeasonNumbers.isEmpty
         }
-        
-        _ = dvdParagraphs // Retain the formatting-aware paragraph stream for future title-heading rules.
+
+        _ = dvdParagraphs  // Retain the formatting-aware paragraph stream for future title-heading rules.
         return result
     }
 
@@ -301,7 +335,8 @@ public struct VideoLibraryParser {
             existing.formats.formUnion(incoming.formats)
             existing.isCompleteSeries = existing.isCompleteSeries || incoming.isCompleteSeries
             existing.copies = max(existing.copies, incoming.copies)
-            existing.missingSeasonNumbers = Array(Set(existing.missingSeasonNumbers + incoming.missingSeasonNumbers)).sorted()
+            existing.missingSeasonNumbers = Array(Set(existing.missingSeasonNumbers + incoming.missingSeasonNumbers))
+                .sorted()
             existing.notes = Array(Set(existing.notes + incoming.notes)).sorted()
             existing.sourceLines.append(contentsOf: incoming.sourceLines)
 
@@ -324,15 +359,15 @@ public struct VideoLibraryParser {
                             incomingSeason.knownDiscCount
                     }
 
-                    existing.seasons[seasonIndex].notes = Array(Set(
-                        existing.seasons[seasonIndex].notes +
-                        incomingSeason.notes
-                    )).sorted()
+                    existing.seasons[seasonIndex].notes = Array(
+                        Set(
+                            existing.seasons[seasonIndex].notes + incomingSeason.notes
+                        )
+                    ).sorted()
 
                     // A season heading establishes ownership.
                     existing.seasons[seasonIndex].isOwned =
-                        existing.seasons[seasonIndex].isOwned ||
-                        incomingSeason.isOwned
+                        existing.seasons[seasonIndex].isOwned || incomingSeason.isOwned
 
                     // Merge episodes without duplicating episode numbers.
                     for incomingEpisode in incomingSeason.episodes {
@@ -340,7 +375,8 @@ public struct VideoLibraryParser {
                         if let episodeIndex = existing.seasons[seasonIndex]
                             .episodes.firstIndex(where: {
                                 $0.episodeNumber == incomingEpisode.episodeNumber
-                            }) {
+                            })
+                        {
 
                             let existingEpisode =
                                 existing.seasons[seasonIndex].episodes[episodeIndex]
@@ -378,16 +414,21 @@ public struct VideoLibraryParser {
 
     private func parseMissingLine(_ raw: String) -> MissingSeasonRecord? {
         let line = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        let pattern = #"^(.*?)\s+((?:\d+\s*(?:--?|–)\s*\d+|\d+)(?:\s*,\s*(?:\d+\s*(?:--?|–)\s*\d+|\d+))*)(?:\s*\+)?(?:\s*[-,]?\s*(Part\s+\d+))?$"#
+        let pattern =
+            #"^(.*?)\s+((?:\d+\s*(?:--?|–)\s*\d+|\d+)(?:\s*,\s*(?:\d+\s*(?:--?|–)\s*\d+|\d+))*)(?:\s*\+)?(?:\s*[-,]?\s*(Part\s+\d+))?$"#
         guard let groups = captureGroups(pattern, in: line), groups.count > 2,
-              let title = groups[1], let numberText = groups[2] else { return nil }
+            let title = groups[1], let numberText = groups[2]
+        else { return nil }
         let numbers = expandNumberList(numberText)
         guard !title.isEmpty, !numbers.isEmpty else { return nil }
-        return MissingSeasonRecord(showTitle: title.trimmingCharacters(in: .whitespaces),
-                                   seasonNumbers: numbers, note: groups.count > 3 ? groups[3] : nil,
-                                   sourceLine: line)
+        return MissingSeasonRecord(
+            showTitle: title.trimmingCharacters(in: .whitespaces),
+            seasonNumbers: numbers,
+            note: groups.count > 3 ? groups[3] : nil,
+            sourceLine: line
+        )
     }
-    
+
     private func parseEpisodeEntry(_ raw: String, sourceLines: [String]) -> ParsedVideoItem? {
 
         let line = raw.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -412,16 +453,16 @@ public struct VideoLibraryParser {
         }
 
         // Parse the remaining episode entry.
-        let pattern = #"(?i)^(.+?)\s+-\s+Season\s+(\d+)\s+-\s+Episode\s+(\d+)\s*:\s*(.*?)\s*$"#
+        let pattern = #"(?i)^(.+?)\s+[-–—]\s+Season\s+(\d+)\s+[-–—]\s+Episode\s+(\d+)\s*:\s*(.*?)$"#
 
         guard let groups = captureGroups(pattern, in: episodeLine),
-              groups.count > 4,
-              let showTitle = groups[1],
-              let seasonText = groups[2],
-              let episodeText = groups[3],
-              let episodeTitle = groups[4],
-              let seasonNumber = Int(seasonText),
-              let episodeNumber = Int(episodeText)
+            groups.count > 4,
+            let showTitle = groups[1],
+            let seasonText = groups[2],
+            let episodeText = groups[3],
+            let episodeTitle = groups[4],
+            let seasonNumber = Int(seasonText),
+            let episodeNumber = Int(episodeText)
         else {
             return nil
         }
@@ -462,7 +503,8 @@ public struct VideoLibraryParser {
         // Remove a final copies marker such as (2), but leave all other parentheticals intact.
         var copies = 1
         if let match = firstMatchRange(#"\((\d+)\)\s*$"#, in: text),
-           match.groups.count > 1, let rawCount = match.groups[1], let count = Int(rawCount) {
+            match.groups.count > 1, let rawCount = match.groups[1], let count = Int(rawCount)
+        {
             copies = max(1, count)
             text.removeSubrange(match.range)
             text = text.trimmingCharacters(in: .whitespaces)
@@ -473,8 +515,9 @@ public struct VideoLibraryParser {
         let complete = text.range(of: #"(?i)complete\s+series\b"#, options: .regularExpression) != nil
         let seasonMatches = extractSeasonNumbers(text)
         let hasEpisodeRange = text.range(of: #"(?i)Eps?\.\s*\d+"#, options: .regularExpression) != nil
-        let isTV = complete || !seasonMatches.isEmpty || hasEpisodeRange ||
-            text.range(of: #"(?i)\b(?:series|season|seasons)\b"#, options: .regularExpression) != nil
+        let isTV =
+            complete || !seasonMatches.isEmpty || hasEpisodeRange
+            || text.range(of: #"(?i)\b(?:series|season|seasons)\b"#, options: .regularExpression) != nil
 
         let title = normalizedBaseTitle(text)
         guard !title.isEmpty else { return nil }
@@ -482,50 +525,94 @@ public struct VideoLibraryParser {
         var seasons: [ParsedSeason] = []
 
         for number in seasonMatches {
-            seasons.append(ParsedSeason(
-                number: number,
-                knownDiscCount: seasonMatches.count == 1 ? discCount : nil,
-                formats: formats,
-                notes: [],
-                isOwned: true,
-                episodes: []
-            ))
+            seasons.append(
+                ParsedSeason(
+                    number: number,
+                    knownDiscCount: seasonMatches.count == 1 ? discCount : nil,
+                    formats: formats,
+                    notes: [],
+                    isOwned: true,
+                    episodes: []
+                )
+            )
         }
 
         var notes: [String] = []
-        if text.range(of: #"(?i)\bsee\b"#, options: .regularExpression) != nil { notes.append("Cross-reference: \(text)") }
+        if text.range(of: #"(?i)\bsee\b"#, options: .regularExpression) != nil {
+            notes.append("Cross-reference: \(text)")
+        }
         if text.range(of: #"(?i)\bmissing\b"#, options: .regularExpression) != nil { notes.append(text) }
         if formats.contains(.video) { notes.append("Video format as recorded in source") }
         if discCount == nil && text.range(of: #"(?i)\?\s*(?:DVD|Blu-Ray)"#, options: .regularExpression) != nil {
             notes.append("Disc count unknown")
         }
-        if text.range(of: #"(?i)\b(?:Eps?\.|Volume|Vol\.|Part|Disc|Set|Collection)\b"#, options: .regularExpression) != nil ||
-            (seasonMatches.isEmpty && text.range(of: #"(?i)\bSeasons?\b"#, options: .regularExpression) != nil) {
+        if text.range(of: #"(?i)\b(?:Eps?\.|Volume|Vol\.|Part|Disc|Set|Collection)\b"#, options: .regularExpression)
+            != nil
+            || (seasonMatches.isEmpty && text.range(of: #"(?i)\bSeasons?\b"#, options: .regularExpression) != nil)
+        {
             notes.append(text)
         }
 
         let itemDiscCount = (isTV && seasonMatches.count == 1) ? nil : discCount
-        return ParsedVideoItem(title: title, type: isTV ? .tvShow : .movie,
-                               formats: formats, discCount: itemDiscCount, copies: copies,
-                               isCompleteSeries: complete, missingSeasonNumbers: [],
-                               seasons: seasons, notes: Array(Set(notes)).sorted(), sourceLines: sourceLines)
+        return ParsedVideoItem(
+            title: title,
+            type: isTV ? .tvShow : .movie,
+            formats: formats,
+            discCount: itemDiscCount,
+            copies: copies,
+            isCompleteSeries: complete,
+            missingSeasonNumbers: [],
+            seasons: seasons,
+            notes: Array(Set(notes)).sorted(),
+            sourceLines: sourceLines
+        )
     }
 
     private func normalizedBaseTitle(_ value: String) -> String {
         var title = value
+
         // Remove trailing metadata parentheticals only when they clearly describe media,
         // disc quantity, episode ranges, or missing status. Keep descriptive title text.
         let patterns = [
             #"\s*\((?:\?\s*)?(?:\d+\s*)?(?:DVDs?|Blu-?Rays?|DVD-R|video|R2)(?:[^)]*)\)"#,
             #"\s*\(\s*see\s+[^)]*\)"#,
             #"\s*\(\s*MISSING[^)]*\)"#,
-            #"\s*\(\s*Eps?\.[^)]*\)"#
+            #"\s*\(\s*Eps?\.[^)]*\)"#,
         ]
-        for pattern in patterns { title = title.replacingOccurrences(of: pattern, with: "", options: [.regularExpression, .caseInsensitive]) }
-        title = title.replacingOccurrences(of: #"\s+-\s+(?:1st|2nd|3rd|\d+(?:\.\d+)?(?:st|nd|rd|th)?)\s+Season\b.*$"#, with: "", options: [.regularExpression, .caseInsensitive])
-        title = title.replacingOccurrences(of: #"\s+-\s+Seasons?\s+\d+.*$"#, with: "", options: [.regularExpression, .caseInsensitive])
-        title = title.replacingOccurrences(of: #"\s+-\s+Complete\s+(?:Series|Collection)\b.*$"#, with: "", options: [.regularExpression, .caseInsensitive])
-        title = title.replacingOccurrences(of: #"\s+-\s+The Complete Series\b.*$"#, with: "", options: [.regularExpression, .caseInsensitive])
+
+        for pattern in patterns {
+            title = title.replacingOccurrences(
+                of: pattern,
+                with: "",
+                options: [.regularExpression, .caseInsensitive]
+            )
+        }
+
+        // Accept regular hyphens, en dashes, and em dashes.
+        title = title.replacingOccurrences(
+            of: #"\s+[-–—]\s+(?:1st|2nd|3rd|\d+(?:\.\d+)?(?:st|nd|rd|th)?)\s+Season\b.*$"#,
+            with: "",
+            options: [.regularExpression, .caseInsensitive]
+        )
+
+        title = title.replacingOccurrences(
+            of: #"\s+[-–—]\s+Seasons?\s+\d+.*$"#,
+            with: "",
+            options: [.regularExpression, .caseInsensitive]
+        )
+
+        title = title.replacingOccurrences(
+            of: #"\s+[-–—]\s+Complete\s+(?:Series|Collection)\b.*$"#,
+            with: "",
+            options: [.regularExpression, .caseInsensitive]
+        )
+
+        title = title.replacingOccurrences(
+            of: #"\s+[-–—]\s+The Complete Series\b.*$"#,
+            with: "",
+            options: [.regularExpression, .caseInsensitive]
+        )
+
         return title.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
@@ -550,23 +637,63 @@ public struct VideoLibraryParser {
     }
 
     private func extractSeasonNumbers(_ text: String) -> [Int] {
-        let pattern = #"(?i)\bSeasons?\s+((?:\d+(?:\.\d+)?)(?:\s*(?:-|&|and)\s*\d+(?:\.\d+)?)*)"#
-        if let match = captureGroups(pattern, in: text), let raw = match[safe: 1] ?? nil {
-            let normalized = raw.replacingOccurrences(of: #"(?i)\s+and\s+"#, with: ",", options: .regularExpression)
-            let pieces = normalized.components(separatedBy: CharacterSet(charactersIn: "&,")).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        let pattern = #"(?i)\bSeasons?\s+((?:\d+(?:\.\d+)?)(?:\s*(?:[-–—]|&|and)\s*\d+(?:\.\d+)?)*)"#
+
+        if let match = captureGroups(pattern, in: text),
+            let raw = match[safe: 1] ?? nil
+        {
+
+            // Normalize all dash characters to a regular hyphen.
+            let normalized =
+                raw
+                .replacingOccurrences(of: "–", with: "-")
+                .replacingOccurrences(of: "—", with: "-")
+                .replacingOccurrences(
+                    of: #"(?i)\s+and\s+"#,
+                    with: ",",
+                    options: .regularExpression
+                )
+
+            let pieces =
+                normalized
+                .components(separatedBy: CharacterSet(charactersIn: "&,"))
+                .map { $0.trimmingCharacters(in: .whitespaces) }
+                .filter { !$0.isEmpty }
+
             var numbers: [Int] = []
+
             for piece in pieces {
                 if piece.contains("-") {
-                    let ends = piece.split(separator: "-").compactMap { Int($0.trimmingCharacters(in: .whitespaces)) }
-                    if ends.count == 2, ends[1] >= ends[0], ends[1] - ends[0] <= 30 { numbers.append(contentsOf: ends[0]...ends[1]) }
-                } else if let n = Int(piece) { numbers.append(n) }
+                    let ends = piece.split(separator: "-")
+                        .compactMap {
+                            Int($0.trimmingCharacters(in: .whitespaces))
+                        }
+
+                    if ends.count == 2,
+                        ends[1] >= ends[0],
+                        ends[1] - ends[0] <= 30
+                    {
+                        numbers.append(contentsOf: ends[0]...ends[1])
+                    }
+                } else if let number = Int(piece) {
+                    numbers.append(number)
+                }
             }
+
             return Array(Set(numbers)).sorted()
         }
+
         // Also accept forms such as "1st Season" and "2nd Season".
         let ordinalPattern = #"(?i)\b(\d+)(?:st|nd|rd|th)\s+Season\b"#
-        if let match = captureGroups(ordinalPattern, in: text), match.count > 1,
-           let rawNumber = match[1], let number = Int(rawNumber) { return [number] }
+
+        if let match = captureGroups(ordinalPattern, in: text),
+            match.count > 1,
+            let rawNumber = match[1],
+            let number = Int(rawNumber)
+        {
+            return [number]
+        }
+
         return []
     }
 
@@ -575,16 +702,20 @@ public struct VideoLibraryParser {
         for part in value.split(separator: ",") {
             let bits = part.replacingOccurrences(of: "–", with: "-").components(separatedBy: "-")
             if bits.count == 2, let first = Int(bits[0].trimmingCharacters(in: .whitespaces)),
-               let last = Int(bits[1].trimmingCharacters(in: .whitespaces)), last >= first, last - first <= 100 {
+                let last = Int(bits[1].trimmingCharacters(in: .whitespaces)), last >= first, last - first <= 100
+            {
                 output.append(contentsOf: first...last)
-            } else if let number = Int(part.trimmingCharacters(in: .whitespaces)) { output.append(number) }
+            } else if let number = Int(part.trimmingCharacters(in: .whitespaces)) {
+                output.append(number)
+            }
         }
         return Array(Set(output)).sorted()
     }
 
     private func captureGroups(_ pattern: String, in text: String) -> [String?]? {
         guard let expression = try? NSRegularExpression(pattern: pattern),
-              let match = expression.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) else { return nil }
+            let match = expression.firstMatch(in: text, range: NSRange(text.startIndex..., in: text))
+        else { return nil }
         return (0..<match.numberOfRanges).map { index in
             guard let range = Range(match.range(at: index), in: text) else { return nil }
             return String(text[range])
@@ -602,10 +733,12 @@ public struct VideoLibraryParser {
         }
     }
 
-    private func firstMatchRange(_ pattern: String, in text: String) -> (range: Range<String.Index>, groups: [String?])? {
+    private func firstMatchRange(_ pattern: String, in text: String) -> (range: Range<String.Index>, groups: [String?])?
+    {
         guard let expression = try? NSRegularExpression(pattern: pattern),
-              let match = expression.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
-              let range = Range(match.range, in: text) else { return nil }
+            let match = expression.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+            let range = Range(match.range, in: text)
+        else { return nil }
         let groups = (0..<match.numberOfRanges).map { index -> String? in
             guard let capture = Range(match.range(at: index), in: text) else { return nil }
             return String(text[capture])
@@ -614,9 +747,8 @@ public struct VideoLibraryParser {
     }
 }
 
-
-private extension Collection {
-    subscript(safe index: Index) -> Element? {
+extension Collection {
+    fileprivate subscript(safe index: Index) -> Element? {
         indices.contains(index) ? self[index] : nil
     }
 }
@@ -630,24 +762,26 @@ private extension Collection {
 public enum VideoLibraryImporter {
     public static func importResult(_ result: VideoLibraryParseResult, into context: ModelContext) throws {
         for parsed in result.items {
-            let item = MediaItem(title: parsed.title,
-                                 releaseYear: nil,
-                                 type: parsed.type == .movie ? .movie : .tvShow,
-                                 formats: !parsed.formats.isEmpty ? Set(parsed.formats.compactMap(mapFormat)) : [.dvd],
-                                 discCount: parsed.discCount,
-                                 isCompleteSeries: parsed.isCompleteSeries,
-                                 copies: parsed.copies,
-                                 notes: parsed.notes.joined(separator: "\n"))
+            let item = MediaItem(
+                title: parsed.title,
+                releaseYear: nil,
+                type: parsed.type == .movie ? .movie : .tvShow,
+                formats: !parsed.formats.isEmpty ? Set(parsed.formats.compactMap(mapFormat)) : [.dvd],
+                discCount: parsed.discCount,
+                isCompleteSeries: parsed.isCompleteSeries,
+                copies: parsed.copies,
+                notes: parsed.notes.joined(separator: "\n")
+            )
             // Preserve missing seasons independently of Season objects. Add this property
             // to MediaItem if it is not already present in the app model.
             item.missingSeasonNumbers = parsed.missingSeasonNumbers
-            
+
             // Preserve the season numbers that are owned.
             item.ownedSeasonNumbers = parsed.seasons
                 .filter(\.isOwned)
                 .map(\.number)
                 .sorted()
-            
+
             for parsedSeason in parsed.seasons {
                 let season = Season(
                     seasonNumber: parsedSeason.number,
@@ -669,12 +803,12 @@ public enum VideoLibraryImporter {
                     episode.season = season
                     season.episodes.append(episode)
                 }
-                
+
                 // Calculate from the parser's episode data.
                 season.isCompleteSeason = !parsedSeason.episodes.contains {
                     $0.missing
                 }
-                
+
                 item.seasons.append(season)
             }
             context.insert(item)
