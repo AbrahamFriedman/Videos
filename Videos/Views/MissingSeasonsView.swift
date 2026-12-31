@@ -25,25 +25,32 @@ struct MissingSeasonsView: View {
     // MARK: - Filtered results
 
     private var matchingShows: [MediaItem] {
-        mediaItems.filter { item in
+        let query = debouncedSearchText
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+
+        // Break the search into individual words.
+        let searchWords = query
+            .split(whereSeparator: { $0.isWhitespace })
+            .map { String($0) }
+
+        return mediaItems.filter { item in
 
             // Only TV shows with missing seasons.
             guard item.type == .tvShow,
-                !item.missingSeasonNumbers.isEmpty
+                  !item.missingSeasonNumbers.isEmpty
             else {
                 return false
             }
 
-            let query = debouncedSearchText.trimmingCharacters(
-                in: .whitespacesAndNewlines
-            )
-
             // Include all matching shows when search is empty.
-            guard !query.isEmpty else {
+            guard !searchWords.isEmpty else {
                 return true
             }
 
-            return item.title.localizedStandardContains(query)
+            // Every search word must appear somewhere in the title.
+            return searchWords.allSatisfy { word in
+                item.title.localizedStandardContains(word)
+            }
         }
     }
 

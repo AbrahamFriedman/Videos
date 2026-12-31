@@ -9,21 +9,32 @@ import SwiftData
 import SwiftUI
 
 struct LibraryListView: View {
-    @Query(sort: \MediaItem.title) private var mediaItems: [MediaItem]
     @Environment(\.modelContext) private var modelContext
+    @Query(sort: \MediaItem.title) private var mediaItems: [MediaItem]
 
     @State private var searchText = ""
     @State private var debouncedSearchText = ""
     @State private var showingAddSheet = false
 
     private var filteredItems: [MediaItem] {
-        let query = debouncedSearchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let query = debouncedSearchText
+            .trimmingCharacters(in: .whitespacesAndNewlines)
 
-        guard !query.trimmingCharacters(in: .whitespaces).isEmpty else {
+        guard !query.isEmpty else {
             return mediaItems
         }
 
-        return mediaItems.filter { $0.title.localizedStandardContains(query) }
+        // Break the search into individual words.
+        let searchWords = query
+            .split(whereSeparator: { $0.isWhitespace })
+            .map { String($0) }
+
+        return mediaItems.filter { item in
+            // Every search word must appear somewhere in the title.
+            searchWords.allSatisfy { word in
+                item.title.localizedStandardContains(word)
+            }
+        }
     }
 
     var body: some View {
