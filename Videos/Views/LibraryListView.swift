@@ -36,6 +36,12 @@ struct LibraryListView: View {
             }
         }
     }
+    
+    // MARK: - Green Color Palette
+    
+    private let lightGreen = Color.green.opacity(0.40)
+    private let mediumGreen = Color.green.opacity(0.08)
+    private let headerGreen = Color.green
 
     var body: some View {
         NavigationStack {
@@ -47,7 +53,7 @@ struct LibraryListView: View {
                 }
                 .padding(.horizontal)
                 .padding(.vertical, 10)
-                .background(Color.green.opacity(0.40))
+                .background(lightGreen)
                 
                 List {
                     ForEach(filteredItems) { item in
@@ -56,7 +62,7 @@ struct LibraryListView: View {
                         }
                     }
                     .onDelete(perform: deleteItems)
-                    .listRowBackground(Color.green.opacity(0.08))
+                    .listRowBackground(mediumGreen)
                 }
                 .listStyle(.plain)
             }
@@ -69,7 +75,7 @@ struct LibraryListView: View {
                         .foregroundStyle(.white) // Title color
                 }
             }
-            .toolbarBackground(.green, for: .navigationBar)
+            .toolbarBackground(headerGreen, for: .navigationBar)
             .toolbarBackgroundVisibility(.visible, for: .navigationBar)
             .searchable(
                 text: $searchText,
