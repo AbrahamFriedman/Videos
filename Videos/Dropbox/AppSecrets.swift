@@ -7,6 +7,7 @@
 
 import Foundation
 
+// This reads the applications bundle which keeps the responsibility of retrieving application-specific configurations separate from the DropboxKit.
 enum AppSecrets {
     static var dropboxAppKey: String {
         guard let key = Bundle.main.object(forInfoDictionaryKey: "DropboxAppKey") as? String,

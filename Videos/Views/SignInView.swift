@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import DropboxKit
 
 /// Performs OAuth login to Dropbox once the authentication credentials have been set up
 ///
@@ -74,5 +75,10 @@ struct SignInView: View {
 
 #Preview {
     SignInView()
-        .environment(DropboxAuthManager())
+        .environment(
+            DropboxAuthManager(
+                appKey: AppSecrets.dropboxAppKey,
+                redirectURI: AppSecrets.dropboxRedirectURI
+            )
+        )
 }

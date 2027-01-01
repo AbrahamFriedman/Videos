@@ -1,4 +1,5 @@
 import SwiftUI
+import DropboxKit
 
 struct ContentView: View {
     @Environment(DropboxAuthManager.self) private var dropboxAuthManager

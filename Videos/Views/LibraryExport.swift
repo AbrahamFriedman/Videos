@@ -7,6 +7,7 @@
 
 import SwiftUI
 import SwiftData
+import DropboxKit
 
 struct LibraryExport: View {
     var body: some View {

@@ -1,5 +1,6 @@
 import SwiftData
 import SwiftUI
+import DropboxKit
 
 @main
 struct VideosApp: App {
@@ -30,14 +31,20 @@ struct VideosApp: App {
     // MARK: - Initialization
 
     init() {
-        let auth = DropboxAuthManager()
+        // Initialize Dropbox authentication using this app's configuration.
+        let auth = DropboxAuthManager(
+            appKey: AppSecrets.dropboxAppKey,
+            redirectURI: AppSecrets.dropboxRedirectURI
+        )
 
         _authManager = State(initialValue: auth)
 
+        // Initialize the Dropbox file service.
         _dropboxFileService = State(
             initialValue: DropboxFileService(authManager: auth)
         )
 
+        // Initialize SwiftData.
         do {
             container = try ModelContainer(
                 for: MediaItem.self,
