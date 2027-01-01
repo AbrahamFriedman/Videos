@@ -39,9 +39,15 @@ struct StatisticsView: View {
     // MARK: - Statistic Row
 
     private func statisticRow(_ title: String, value: Int) -> some View {
-        LabeledContent(title) {
+        HStack {
+            Text(title)
+                .foregroundStyle(darkBlue)
+
+            Spacer()
+
             Text("\(value)")
-                .fontWeight(.semibold)
+                .font(.body)
+                .fontWeight(.bold)
                 .foregroundStyle(darkBlue)
         }
     }
@@ -49,27 +55,27 @@ struct StatisticsView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("Overview") {
+                StatisticsCard(title: "Overview") {
                     statisticRow("Total Movies & TV Shows", value: totalTitles)
                     statisticRow("Movies", value: movieCount)
                     statisticRow("TV Shows", value: showCount)
                 }
 
-                Section("TV Series") {
+                StatisticsCard(title: "TV Series") {
                     statisticRow("Complete", value: completeSeriesCount)
                     statisticRow("Incomplete", value: incompleteSeriesCount)
                 }
 
-                Section("Seasons") {
+                StatisticsCard(title: "Seasons") {
                     statisticRow("Seasons in Library", value: totalSeasonCount)
                     statisticRow("Missing Seasons", value: totalMissingSeasonsCount)
                 }
 
-                Section("Physical Media") {
+                StatisticsCard(title: "Physical Media") {
                     statisticRow("Known Discs", value: totalKnownDiscs)
                 }
 
-                Section("Titles by Format") {
+                StatisticsCard(title: "Titles by Format") {
                     ForEach(MediaFormat.allCases) { format in
                         HStack {
                             BadgeView(format: format)
@@ -81,6 +87,7 @@ struct StatisticsView: View {
                     }
                 }
             }
+            .listStyle(.plain)
             .scrollContentBackground(.hidden)
             .background(lightBlue)
             .tint(mediumBlue)
@@ -109,6 +116,55 @@ struct StatisticsView: View {
         }
     }
 }
+
+
+private struct StatisticsCard<Content: View>: View {
+    let title: String
+    @ViewBuilder let content: Content
+
+    private let darkBlue = Color(
+        red: 0.10, green: 0.25, blue: 0.48
+    )
+
+    private let cardBlue = Color(
+        red: 0.88, green: 0.93, blue: 0.99
+    )
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+
+            // Section heading
+            Text(title)
+                .font(.headline)
+                .fontWeight(.bold)
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .background(darkBlue)
+
+            // Section contents
+            VStack(alignment: .leading, spacing: 14) {
+                content
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(cardBlue)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .overlay {
+            RoundedRectangle(cornerRadius: 16)
+                .stroke(darkBlue.opacity(0.35), lineWidth: 1)
+        }
+        .shadow(color: darkBlue.opacity(0.20), radius: 5, y: 3)
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+        .listRowInsets(
+            EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16)
+        )
+    }
+}
+
 
 #Preview {
     StatisticsView()
