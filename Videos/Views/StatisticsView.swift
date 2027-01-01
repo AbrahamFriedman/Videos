@@ -29,27 +29,44 @@ struct StatisticsView: View {
         items.filter { $0.displayFormats.contains(format) }.count
     }
 
+    // MARK: - Blue Color Palette
+
+    private let lightBlue = Color(red: 0.94, green: 0.97, blue: 1.0)
+    private let sectionBlue = Color(red: 0.87, green: 0.93, blue: 0.99)
+    private let mediumBlue = Color(red: 0.20, green: 0.43, blue: 0.70)
+    private let darkBlue = Color(red: 0.10, green: 0.25, blue: 0.48)
+
+    // MARK: - Statistic Row
+
+    private func statisticRow(_ title: String, value: Int) -> some View {
+        LabeledContent(title) {
+            Text("\(value)")
+                .fontWeight(.semibold)
+                .foregroundStyle(darkBlue)
+        }
+    }
+
     var body: some View {
         NavigationStack {
             List {
                 Section("Overview") {
-                    LabeledContent("Total Movies & TV Shows", value: "\(totalTitles)")
-                    LabeledContent("Movies", value: "\(movieCount)")
-                    LabeledContent("TV Shows", value: "\(showCount)")
+                    statisticRow("Total Movies & TV Shows", value: totalTitles)
+                    statisticRow("Movies", value: movieCount)
+                    statisticRow("TV Shows", value: showCount)
                 }
 
                 Section("TV Series") {
-                    LabeledContent("Complete", value: "\(completeSeriesCount)")
-                    LabeledContent("Incomplete", value: "\(incompleteSeriesCount)")
+                    statisticRow("Complete", value: completeSeriesCount)
+                    statisticRow("Incomplete", value: incompleteSeriesCount)
                 }
 
                 Section("Seasons") {
-                    LabeledContent("Seasons in Library", value: "\(totalSeasonCount)")
-                    LabeledContent("Missing Seasons", value: "\(totalMissingSeasonsCount)")
+                    statisticRow("Seasons in Library", value: totalSeasonCount)
+                    statisticRow("Missing Seasons", value: totalMissingSeasonsCount)
                 }
 
                 Section("Physical Media") {
-                    LabeledContent("Known Discs", value: "\(totalKnownDiscs)")
+                    statisticRow("Known Discs", value: totalKnownDiscs)
                 }
 
                 Section("Titles by Format") {
@@ -58,12 +75,27 @@ struct StatisticsView: View {
                             BadgeView(format: format)
                             Spacer()
                             Text("\(formatCount(for: format))")
-                                .foregroundStyle(.secondary)
+                                .fontWeight(.semibold)
+                                .foregroundStyle(darkBlue)
                         }
                     }
                 }
             }
-            .navigationTitle("Statistics")
+            .scrollContentBackground(.hidden)
+            .background(lightBlue)
+            .tint(mediumBlue)
+            .navigationBarTitleDisplayMode(.large)
+            .toolbarBackground(darkBlue, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbarColorScheme(.dark, for: .navigationBar)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text("Statistics")
+                        .font(.largeTitle)
+                        .fontWeight(.bold)
+                        .foregroundStyle(.white)
+                }
+            }
             .overlay {
                 if items.isEmpty {
                     ContentUnavailableView(
@@ -73,6 +105,7 @@ struct StatisticsView: View {
                     )
                 }
             }
+
         }
     }
 }
