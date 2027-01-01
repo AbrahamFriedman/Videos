@@ -1,6 +1,15 @@
 {
-  "originHash" : "d0d4edfdf2bf3cd05b3ba2dec0af1a9c271c93f944cbba8677cc647f74a6b323",
+  "originHash" : "f0a11f36b350930897e750f00ed9733350a98ce5d7d63d2713be0248ff11fa12",
   "pins" : [
+    {
+      "identity" : "dropboxkit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/AbrahamFriedman/DropboxKit.git",
+      "state" : {
+        "revision" : "5f89de47e8cf74c3af1c1c3ea972fa34fd45dd13",
+        "version" : "1.0.0"
+      }
+    },
     {
       "identity" : "zipfoundation",
       "kind" : "remoteSourceControl",
