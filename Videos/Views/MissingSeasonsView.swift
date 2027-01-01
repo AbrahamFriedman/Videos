@@ -53,6 +53,12 @@ struct MissingSeasonsView: View {
             }
         }
     }
+    
+    // MARK: - Orange Color Palette
+    private let lightOrange = Color.orange.opacity(0.4)
+    private let mediumOrange = Color.orange.opacity(0.08)
+    private let darkOrange = Color.orange.opacity(0.06)
+    private let headerOrange = Color.orange
 
     // MARK: - View
 
@@ -66,7 +72,7 @@ struct MissingSeasonsView: View {
                 }
                 .padding(.horizontal)
                 .padding(.vertical, 10)
-                .background(Color.orange.opacity(0.40))
+                .background(lightOrange)
 
                 List {
                     ForEach(matchingShows, id: \.persistentModelID) { item in
@@ -85,7 +91,7 @@ struct MissingSeasonsView: View {
                         }
                         .padding(.vertical, 1)
                     }
-                    .listRowBackground(Color.orange.opacity(0.08))
+                    .listRowBackground(mediumOrange)
 
                     if matchingShows.isEmpty {
                         ContentUnavailableView.search(
@@ -93,7 +99,7 @@ struct MissingSeasonsView: View {
                         )
                     }
                 }
-                .background(Color.orange.opacity(0.06))  // Outer list background
+                .background(darkOrange)  // Outer list background
                 .listStyle(.plain)
                 .searchable(
                     text: $searchText,
@@ -110,7 +116,7 @@ struct MissingSeasonsView: View {
                         .foregroundStyle(.white)  // Title color
                 }
             }
-            .toolbarBackground(.orange, for: .navigationBar)
+            .toolbarBackground(headerOrange, for: .navigationBar)
             .toolbarBackgroundVisibility(.visible, for: .navigationBar)
             .debouncedSearch(
                 text: searchText,
